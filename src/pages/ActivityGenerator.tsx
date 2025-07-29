@@ -3,143 +3,16 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { ArrowLeft, RefreshCw, Printer, Heart, Sparkles } from "lucide-react";
+import { ArrowLeft, RefreshCw, Printer, Heart, Sparkles, ChevronDown, ChevronUp } from "lucide-react";
 import FloatingElements from "@/components/FloatingElements";
-
-interface ActivityPrompt {
-  title: string;
-  description: string;
-  materials: string[];
-  steps: string[];
-  emotionalGoal: string;
-  image: string;
-}
+import { ActivityPrompt, getActivitiesByMood } from "@/data/activityDatabase";
 
 const ActivityGenerator = () => {
   const navigate = useNavigate();
   const [moodData, setMoodData] = useState<any>(null);
   const [activity, setActivity] = useState<ActivityPrompt | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
-
-  const activityDatabase: Record<string, ActivityPrompt[]> = {
-    sad: [
-      {
-        title: "Comfort Cloud Fort",
-        description: "Build a cozy hideaway where you can feel safe and calm",
-        materials: ["Blankets", "Pillows", "Chairs or couch", "Soft toys", "Flashlight"],
-        steps: [
-          "Find a quiet corner in your room or living room",
-          "Use chairs or your couch to make the frame",
-          "Drape blankets over the top to make walls",
-          "Fill it with soft pillows and your favorite stuffed animals",
-          "Bring in a flashlight for gentle lighting",
-          "Crawl inside and take deep, slow breaths"
-        ],
-        emotionalGoal: "This cozy space helps you feel protected and calm when big feelings feel overwhelming.",
-        image: "photo-1518495973542-4542c06a5843"
-      },
-      {
-        title: "Feelings Rainbow Painting",
-        description: "Paint your emotions using colors and watch them transform",
-        materials: ["Paper", "Watercolor paints or food coloring", "Water", "Brushes or cotton swabs"],
-        steps: [
-          "Start with dark colors for how you feel right now",
-          "Paint big, messy strokes - it's okay to be wild!",
-          "Slowly add brighter colors on top",
-          "Watch how the colors mix and change",
-          "End with your favorite happy colors",
-          "Tell someone about your color story"
-        ],
-        emotionalGoal: "Art helps you express feelings that are hard to put into words and shows that emotions can change.",
-        image: "photo-1465146344425-f00d5f5c8f07"
-      }
-    ],
-    anxious: [
-      {
-        title: "Worry Stone Garden",
-        description: "Create special stones that hold your worries so you don't have to",
-        materials: ["Smooth rocks", "Paint or markers", "A small box or bag"],
-        steps: [
-          "Find 3-5 smooth rocks outside or from a craft store",
-          "Think about what's worrying you",
-          "Paint each rock with colors that represent your worries",
-          "When you're done, hold each rock and tell it your worry",
-          "Put all the worry rocks in a special box",
-          "Whenever you feel worried, hold a rock instead of keeping the worry in your head"
-        ],
-        emotionalGoal: "This helps move worries from your mind to something outside of you, making them feel more manageable.",
-        image: "photo-1500673922987-e212871fec22"
-      }
-    ],
-    excited: [
-      {
-        title: "Energy Dance Sculpture",
-        description: "Use your body and materials to create a dance that shows your excitement",
-        materials: ["Colorful ribbons or scarves", "Upbeat music", "Space to move"],
-        steps: [
-          "Put on your favorite energetic music",
-          "Tie ribbons to your wrists and ankles",
-          "Dance however feels good - jump, spin, wiggle!",
-          "Watch how the ribbons move with you",
-          "Try making big movements, then small ones",
-          "End by taking three deep breaths and feeling proud"
-        ],
-        emotionalGoal: "This helps you celebrate your excitement while learning to channel that energy in positive ways.",
-        image: "photo-1485827404703-89b55fcc595e"
-      }
-    ],
-    bored: [
-      {
-        title: "Mystery Adventure Box",
-        description: "Create an adventure using random items from around your house",
-        materials: ["A box or bag", "10 random household items", "Imagination"],
-        steps: [
-          "Collect 10 random things without thinking too hard (spoon, toy, sock, etc.)",
-          "Put them all in a box and shake it up",
-          "Pull out 3 items without looking",
-          "Create a story where these 3 things are magical tools",
-          "Act out an adventure using your magical tools",
-          "Draw a picture of your adventure when you're done"
-        ],
-        emotionalGoal: "This sparks creativity and shows you that adventure can be found anywhere, even when things seem boring.",
-        image: "photo-1441057206919-63d19fac2369"
-      }
-    ],
-    happy: [
-      {
-        title: "Joy Jar Creation",
-        description: "Capture your happiness in a beautiful jar to save for later",
-        materials: ["A clear jar", "Colorful paper", "Markers", "Ribbon or decorations"],
-        steps: [
-          "Decorate your jar with ribbons, stickers, or drawings",
-          "Cut small pieces of colorful paper",
-          "Write or draw what makes you happy on each piece",
-          "Fold the papers and put them in your jar",
-          "Shake the jar and listen to the happy sounds",
-          "Keep adding to it whenever you feel good!"
-        ],
-        emotionalGoal: "This helps you remember and appreciate good feelings, and gives you something to look at when you need a happiness boost.",
-        image: "photo-1472396961693-142e6e269027"
-      }
-    ],
-    frustrated: [
-      {
-        title: "Anger Dragon Breathing",
-        description: "Transform frustration into dragon power through special breathing and movement",
-        materials: ["Your body", "A pillow", "Space to move"],
-        steps: [
-          "Stand up tall like a powerful dragon",
-          "Take a deep breath in through your nose (4 counts)",
-          "Hold it in your belly like building dragon fire (4 counts)",
-          "Breathe out slowly through your mouth like dragon smoke (6 counts)",
-          "Stomp your feet or punch a pillow while breathing",
-          "Do this 5 times, feeling your dragon power calm down"
-        ],
-        emotionalGoal: "This teaches you to use your strong feelings as power and energy, while learning to calm down safely.",
-        image: "photo-1501286353178-1ec881214838"
-      }
-    ]
-  };
+  const [showMaterialAlternatives, setShowMaterialAlternatives] = useState(false);
 
   useEffect(() => {
     const storedMoodData = localStorage.getItem('moodData');
@@ -157,7 +30,7 @@ const ActivityGenerator = () => {
     
     // Simulate AI processing time
     setTimeout(() => {
-      const activities = activityDatabase[primaryMood] || activityDatabase.happy;
+      const activities = getActivitiesByMood(primaryMood);
       const randomActivity = activities[Math.floor(Math.random() * activities.length)];
       setActivity(randomActivity);
       setIsGenerating(false);
@@ -172,6 +45,26 @@ const ActivityGenerator = () => {
 
   const handlePrint = () => {
     window.print();
+  };
+
+  const getDifficultyColor = (difficulty: string) => {
+    switch (difficulty) {
+      case 'easy': return 'bg-sage-green';
+      case 'medium': return 'bg-sunshine-yellow';
+      case 'hard': return 'bg-coral-warm';
+      default: return 'bg-gray-400';
+    }
+  };
+
+  const getCategoryIcon = (category: string) => {
+    switch (category) {
+      case 'creative': return '🎨';
+      case 'physical': return '🏃';
+      case 'mindful': return '🧘';
+      case 'outdoor': return '🌳';
+      case 'indoor': return '🏠';
+      default: return '⭐';
+    }
   };
 
   if (isGenerating) {
@@ -228,14 +121,23 @@ const ActivityGenerator = () => {
             {/* Activity Header */}
             <div className="bg-gradient-to-r from-sky-blue to-purple-400 p-8 text-white text-center">
               <div className="w-24 h-24 mx-auto mb-6 bg-white/20 rounded-full flex items-center justify-center">
-                <img 
-                  src={`https://images.unsplash.com/${activity.image}?w=400&h=400&fit=crop`}
-                  alt="Activity illustration"
-                  className="w-16 h-16 rounded-full object-cover"
-                />
+                <div className="text-4xl">{getCategoryIcon(activity.category)}</div>
               </div>
               <h2 className="text-3xl font-baloo font-bold mb-2">{activity.title}</h2>
-              <p className="text-lg font-poppins opacity-90">{activity.description}</p>
+              <p className="text-lg font-poppins opacity-90 mb-4">{activity.description}</p>
+              
+              {/* Activity Badges */}
+              <div className="flex justify-center gap-3 flex-wrap">
+                <div className={`px-3 py-1 rounded-full text-sm font-poppins font-medium ${getDifficultyColor(activity.difficulty)}`}>
+                  {activity.difficulty} level
+                </div>
+                <div className="px-3 py-1 rounded-full text-sm font-poppins font-medium bg-white/20">
+                  {activity.estimatedTime}
+                </div>
+                <div className="px-3 py-1 rounded-full text-sm font-poppins font-medium bg-white/20">
+                  Ages {activity.ageRange}
+                </div>
+              </div>
             </div>
 
             <div className="p-8">
@@ -256,7 +158,7 @@ const ActivityGenerator = () => {
                   <h3 className="font-baloo font-semibold text-xl mb-4 text-gray-800">
                     What you'll need:
                   </h3>
-                  <ul className="space-y-3">
+                  <ul className="space-y-3 mb-4">
                     {activity.materials.map((material, index) => (
                       <li key={index} className="flex items-center gap-3 font-poppins text-gray-700">
                         <div className="w-2 h-2 bg-sky-blue rounded-full flex-shrink-0"></div>
@@ -264,6 +166,39 @@ const ActivityGenerator = () => {
                       </li>
                     ))}
                   </ul>
+
+                  {/* Material Alternatives */}
+                  {activity.materialAlternatives && activity.materialAlternatives.length > 0 && (
+                    <div>
+                      <Button
+                        variant="ghost"
+                        onClick={() => setShowMaterialAlternatives(!showMaterialAlternatives)}
+                        className="font-poppins text-sky-blue hover:text-sky-blue/80 p-0"
+                      >
+                        💡 Don't have some materials? See alternatives
+                        {showMaterialAlternatives ? <ChevronUp className="w-4 h-4 ml-1" /> : <ChevronDown className="w-4 h-4 ml-1" />}
+                      </Button>
+                      
+                      {showMaterialAlternatives && (
+                        <div className="mt-4 space-y-3">
+                          {activity.materialAlternatives.map((alt, index) => (
+                            <div key={index} className="bg-gray-50 rounded-lg p-3">
+                              <p className="font-poppins text-sm font-medium text-gray-800 mb-2">
+                                Instead of <span className="font-semibold text-sky-blue">{alt.original}</span>:
+                              </p>
+                              <div className="flex flex-wrap gap-2">
+                                {alt.alternatives.map((alternative, altIndex) => (
+                                  <span key={altIndex} className="px-2 py-1 bg-white rounded text-xs font-poppins text-gray-700 border">
+                                    {alternative}
+                                  </span>
+                                ))}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 {/* Steps */}
@@ -283,6 +218,20 @@ const ActivityGenerator = () => {
                   </ol>
                 </div>
               </div>
+
+              {/* Tags */}
+              {activity.tags && activity.tags.length > 0 && (
+                <div className="mt-8">
+                  <h3 className="font-baloo font-semibold text-lg mb-3 text-gray-800">This activity is great for:</h3>
+                  <div className="flex flex-wrap gap-2">
+                    {activity.tags.map((tag, index) => (
+                      <span key={index} className="px-3 py-1 bg-lavender-soft/30 text-gray-700 rounded-full text-sm font-poppins">
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               {/* Call to Action */}
               <div className="mt-12 text-center">
