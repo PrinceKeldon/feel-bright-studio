@@ -3,13 +3,15 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Sparkles, Heart, Users, BookOpen, LogIn } from "lucide-react";
+import { Sparkles, Heart, Users, BookOpen } from "lucide-react";
 import MascotWizard from "@/components/MascotWizard";
 import FloatingElements from "@/components/FloatingElements";
+import Navigation from "@/components/Navigation";
 
 const Index = () => {
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState("home");
+  const [userRole] = useState<'child' | 'caregiver' | null>(null);
+  const [isAuthenticated] = useState(false);
 
   const handleGetStarted = () => {
     navigate("/mood-selector");
@@ -19,32 +21,7 @@ const Index = () => {
     <div className="min-h-screen bg-gradient-to-br from-baby-blue via-lavender-soft to-mint-soft relative overflow-hidden">
       <FloatingElements />
       
-      {/* Navigation */}
-      <nav className="relative z-10 p-6 flex justify-between items-center">
-        <div className="flex items-center gap-2">
-          <Sparkles className="w-8 h-8 text-sky-blue" />
-          <h1 className="text-2xl font-baloo font-bold text-gray-800">WonderWizAI</h1>
-        </div>
-        
-        <div className="hidden md:flex gap-6">
-          <Button variant="ghost" className="font-poppins hover:bg-white/50">
-            <Users className="w-4 h-4 mr-2" />
-            Parents
-          </Button>
-          <Button variant="ghost" className="font-poppins hover:bg-white/50">
-            <BookOpen className="w-4 h-4 mr-2" />
-            Educators
-          </Button>
-          <Button variant="ghost" className="font-poppins hover:bg-white/50">
-            <Heart className="w-4 h-4 mr-2" />
-            Resources
-          </Button>
-          <Button variant="outline" className="font-poppins bg-white/80 hover:bg-white">
-            <LogIn className="w-4 h-4 mr-2" />
-            Login
-          </Button>
-        </div>
-      </nav>
+      <Navigation userRole={userRole} isAuthenticated={isAuthenticated} />
 
       {/* Hero Section */}
       <main className="relative z-10 flex flex-col items-center justify-center px-6 py-12 text-center">

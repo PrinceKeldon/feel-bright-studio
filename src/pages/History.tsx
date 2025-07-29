@@ -1,12 +1,21 @@
 
+import { useState } from "react";
 import { ArrowLeft, Calendar, Heart } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import FloatingElements from "@/components/FloatingElements";
+import Navigation from "@/components/Navigation";
+import BreadcrumbNav from "@/components/ui/breadcrumb-nav";
 
 const History = () => {
   const navigate = useNavigate();
+  const [userRole] = useState<'child' | 'caregiver' | null>('child');
+  const [isAuthenticated] = useState(false);
+
+  const breadcrumbItems = [
+    { label: "My Journey", path: "/history" }
+  ];
 
   // Mock data for demonstration
   const mockHistory = [
@@ -37,22 +46,12 @@ const History = () => {
     <div className="min-h-screen bg-gradient-to-br from-baby-blue via-lavender-soft to-mint-soft relative overflow-hidden">
       <FloatingElements />
       
-      {/* Header */}
-      <header className="relative z-10 p-6 flex justify-between items-center">
-        <Button 
-          variant="ghost" 
-          onClick={() => navigate("/")}
-          className="font-poppins hover:bg-white/50"
-        >
-          <ArrowLeft className="w-4 h-4 mr-2" />
-          Home
-        </Button>
-        <h1 className="text-xl font-baloo font-bold text-gray-800">My Feeling Journey</h1>
-        <div className="w-16" />
-      </header>
+      <Navigation userRole={userRole} isAuthenticated={isAuthenticated} />
 
       <main className="relative z-10 px-6 py-8">
         <div className="max-w-3xl mx-auto">
+          <BreadcrumbNav items={breadcrumbItems} />
+          
           <div className="text-center mb-8">
             <h2 className="text-3xl font-baloo font-bold text-gray-800 mb-4">
               Look how much you've grown! 🌟
