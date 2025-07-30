@@ -2,24 +2,29 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Plus } from "lucide-react";
+import { Plus, Users, Sparkles } from "lucide-react";
 import { useChildProfiles, ChildProfile } from "@/hooks/useChildProfiles";
 import ChildProfileCard from "./ChildProfileCard";
 import ProfileForm from "./ProfileForm";
+import { useToast } from "@/components/ui/use-toast";
 
 const ChildProfileManager = () => {
   const { profiles, loading, createProfile, updateProfile, deleteProfile } = useChildProfiles();
   const [selectedProfile, setSelectedProfile] = useState<ChildProfile | null>(null);
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [isCreating, setIsCreating] = useState(false);
+  const [isUpdating, setIsUpdating] = useState(false);
   const [formData, setFormData] = useState({
     name: "",
     age: "",
     avatar: ""
   });
+  const { toast } = useToast();
 
   const handleCreateProfile = async () => {
     if (formData.name && formData.age && formData.avatar) {
+      setIsCreating(true);
       const { error } = await createProfile({
         name: formData.name,
         age: parseInt(formData.age),
@@ -30,12 +35,18 @@ const ChildProfileManager = () => {
       if (!error) {
         setFormData({ name: "", age: "", avatar: "" });
         setIsCreateDialogOpen(false);
+        toast({
+          title: "Profile created! ✨",
+          description: `${formData.name}'s profile has been created successfully.`,
+        });
       }
+      setIsCreating(false);
     }
   };
 
   const handleEditProfile = async () => {
     if (selectedProfile && formData.name && formData.age && formData.avatar) {
+      setIsUpdating(true);
       const { error } = await updateProfile(selectedProfile.id, {
         name: formData.name,
         age: parseInt(formData.age),
@@ -46,12 +57,25 @@ const ChildProfileManager = () => {
         setSelectedProfile(null);
         setFormData({ name: "", age: "", avatar: "" });
         setIsEditDialogOpen(false);
+        toast({
+          title: "Profile updated! 🎉",
+          description: "The profile has been updated successfully.",
+        });
       }
+      setIsUpdating(false);
     }
   };
 
   const handleDeleteProfile = async (id: string) => {
+    const profileToDelete = profiles.find(p => p.id === id);
     await deleteProfile(id);
+    if (profileToDelete) {
+      toast({
+        title: "Profile removed",
+        description: `${profileToDelete.name}'s profile has been deleted.`,
+        variant: "destructive",
+      });
+    }
   };
 
   const openEditDialog = (profile: ChildProfile) => {
@@ -64,65 +88,163 @@ const ChildProfileManager = () => {
     setIsEditDialogOpen(true);
   };
 
+  const openCreateDialog = () => {
+    setFormData({ name: "", age: "", avatar: "" });
+    setIsCreateDialogOpen(true);
+  };
+
   if (loading) {
     return (
-      <div className="flex items-center justify-center p-8">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-sky-blue"></div>
-        <span className="ml-2 font-poppins text-gray-600">Loading profiles...</span>
+      <div className="space-y-6">
+        <div className="flex justify-between items-center">
+          <div className="animate-pulse">
+            <div className="h-8 bg-gray-200 rounded w-48 mb-2"></div>
+            <div className="h-4 bg-gray-200 rounded w-64"></div>
+          </div>
+          <div className="animate-pulse">
+            <div className="h-10 bg-gray-200 rounded w-32"></div>
+          </div>
+        </div>
+        
+        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {[1, 2, 3].map((i) => (
+            <div key={i} className="animate-pulse">
+              <div className="bg-gray-200 rounded-lg h-80"></div>
+            </div>
+          ))}
+        </div>
       </div>
     );
   }
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <h3 className="text-2xl font-baloo font-bold text-gray-800">Child Profiles</h3>
+      {/* Enhanced Header */}
+      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
+        <div>
+          <div className="flex items-center gap-3 mb-2">
+            <Users className="w-8 h-8 text-sky-blue" />
+            <h3 className="text-3xl font-baloo font-bold text-gray-800">
+              Child Profiles
+            </h3>
+            <Sparkles className="w-6 h-6 text-sunshine-yellow" />
+          </div>
+          <p className="font-poppins text-gray-600">
+            {profiles.length === 0 
+              ? "Create your first child profile to get started with personalized activities"
+              : `Managing ${profiles.length} child profile${profiles.length !== 1 ? 's' : ''}`
+            }
+          </p>
+        </div>
+        
         <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
           <DialogTrigger asChild>
-            <Button className="bg-sky-blue hover:bg-sky-blue/90">
-              <Plus className="w-4 h-4 mr-2" />
-              Add Child
+            <Button 
+              onClick={openCreateDialog}
+              size="lg"
+              className="bg-sky-blue hover:bg-sky-blue/90 shadow-lg hover:shadow-xl transition-all duration-300 font-baloo text-lg px-6 py-3"
+            >
+              <Plus className="w-5 h-5 mr-2" />
+              Add New Child
             </Button>
           </DialogTrigger>
-          <DialogContent>
+          <DialogContent className="max-w-md">
             <DialogHeader>
-              <DialogTitle>Create New Child Profile</DialogTitle>
+              <DialogTitle className="font-baloo text-2xl text-gray-800 flex items-center gap-2">
+                <Sparkles className="w-6 h-6 text-sunshine-yellow" />
+                Create New Child Profile
+              </DialogTitle>
             </DialogHeader>
             <ProfileForm 
               formData={formData}
               setFormData={setFormData}
               onSubmit={handleCreateProfile} 
-              submitLabel="Create Profile" 
+              submitLabel={isCreating ? "Creating Profile..." : "Create Profile"} 
             />
           </DialogContent>
         </Dialog>
       </div>
 
-      <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {profiles.map(profile => (
-          <ChildProfileCard
-            key={profile.id}
-            profile={profile}
-            onEdit={openEditDialog}
-            onDelete={handleDeleteProfile}
-          />
-        ))}
-      </div>
+      {/* Profiles Grid */}
+      {profiles.length > 0 ? (
+        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {profiles.map(profile => (
+            <ChildProfileCard
+              key={profile.id}
+              profile={profile}
+              onEdit={openEditDialog}
+              onDelete={handleDeleteProfile}
+            />
+          ))}
+        </div>
+      ) : (
+        /* Empty State */
+        <div className="text-center py-12">
+          <div className="w-32 h-32 mx-auto mb-6 bg-gradient-to-br from-sky-blue/20 to-sunshine-yellow/20 rounded-full flex items-center justify-center">
+            <Users className="w-16 h-16 text-gray-400" />
+          </div>
+          <h4 className="text-2xl font-baloo font-bold text-gray-800 mb-3">
+            No child profiles yet
+          </h4>
+          <p className="font-poppins text-gray-600 mb-6 max-w-md mx-auto">
+            Create your first child profile to start tracking moods, saving favorite activities, and getting personalized insights.
+          </p>
+          <Button 
+            onClick={openCreateDialog}
+            size="lg"
+            className="bg-coral-warm hover:bg-coral-warm/90 text-white font-baloo text-xl px-8 py-4 rounded-full shadow-lg hover:shadow-xl transition-all duration-300"
+          >
+            <Plus className="w-6 h-6 mr-2" />
+            Create Your First Profile 🎉
+          </Button>
+        </div>
+      )}
 
       {/* Edit Dialog */}
       <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
-        <DialogContent>
+        <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>Edit Child Profile</DialogTitle>
+            <DialogTitle className="font-baloo text-2xl text-gray-800 flex items-center gap-2">
+              <Sparkles className="w-6 h-6 text-sunshine-yellow" />
+              Edit Child Profile
+            </DialogTitle>
           </DialogHeader>
           <ProfileForm 
             formData={formData}
             setFormData={setFormData}
             onSubmit={handleEditProfile} 
-            submitLabel="Update Profile" 
+            submitLabel={isUpdating ? "Updating Profile..." : "Update Profile"} 
           />
         </DialogContent>
       </Dialog>
+
+      {/* Profile Tips */}
+      {profiles.length > 0 && (
+        <div className="bg-gradient-to-r from-mint-soft/20 to-lavender-soft/20 p-6 rounded-xl border border-mint-soft/30">
+          <h4 className="font-baloo font-semibold text-lg mb-3 flex items-center gap-2">
+            <Sparkles className="w-5 h-5 text-sunshine-yellow" />
+            Profile Tips
+          </h4>
+          <div className="grid md:grid-cols-2 gap-4 text-sm font-poppins text-gray-700">
+            <div className="flex items-start gap-2">
+              <span className="text-coral-warm">💭</span>
+              <span>Regular mood tracking helps identify patterns and triggers</span>
+            </div>
+            <div className="flex items-start gap-2">
+              <span className="text-sky-blue">📊</span>
+              <span>View detailed analytics to understand emotional growth</span>
+            </div>
+            <div className="flex items-start gap-2">
+              <span className="text-sunshine-yellow">⭐</span>
+              <span>Save favorite activities for quick access later</span>
+            </div>
+            <div className="flex items-start gap-2">
+              <span className="text-sage-green">🎯</span>
+              <span>Age-based filtering ensures appropriate content</span>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
