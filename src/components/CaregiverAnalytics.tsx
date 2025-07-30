@@ -11,9 +11,9 @@ const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884D8'];
 
 const CaregiverAnalytics = () => {
   const { profiles } = useChildProfiles();
-  const [selectedChildId, setSelectedChildId] = useState<string>("");
+  const [selectedChildId, setSelectedChildId] = useState<string>("all");
   const [dateRange, setDateRange] = useState<number>(30);
-  const { analytics, loading } = useAnalytics(selectedChildId || undefined, dateRange);
+  const { analytics, loading } = useAnalytics(selectedChildId === "all" ? undefined : selectedChildId, dateRange);
 
   const selectedChild = profiles.find(p => p.id === selectedChildId);
 
@@ -46,7 +46,7 @@ const CaregiverAnalytics = () => {
               <SelectValue placeholder="All children" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="">All children</SelectItem>
+              <SelectItem value="all">All children</SelectItem>
               {profiles.map((profile) => (
                 <SelectItem key={profile.id} value={profile.id}>
                   {profile.name}
@@ -68,7 +68,7 @@ const CaregiverAnalytics = () => {
         </div>
       </div>
 
-      {selectedChild && (
+      {selectedChild && selectedChildId !== "all" && (
         <div className="text-center mb-6">
           <h4 className="text-lg font-poppins text-gray-600">
             Showing data for <span className="font-semibold text-sky-blue">{selectedChild.name}</span>
@@ -222,7 +222,7 @@ const CaregiverAnalytics = () => {
           )}
           {analytics && analytics.totalActivitiesCompleted > 5 && (
             <p className="font-poppins text-gray-700">
-              🎉 Great progress! Your child has completed {analytics.totalActivitiesCompleted} activities. Keep encouraging this emotional growth!
+              🎉 Great progress! This child has completed {analytics.totalActivitiesCompleted} activities. Keep encouraging this emotional growth!
             </p>
           )}
         </div>

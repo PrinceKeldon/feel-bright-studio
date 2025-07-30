@@ -10,6 +10,7 @@ import MoodSelector from "./pages/MoodSelector";
 import ActivityGenerator from "./pages/ActivityGenerator";
 import History from "./pages/History";
 import Dashboard from "./pages/Dashboard";
+import ChildAnalytics from "./pages/ChildAnalytics";
 import Auth from "./pages/Auth";
 import Resources from "./pages/Resources";
 import NotFound from "./pages/NotFound";
@@ -29,6 +30,7 @@ const App = () => (
             <Route path="/activity" element={<ActivityGenerator />} />
             <Route path="/history" element={<History />} />
             <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/child/:childId/analytics" element={<ChildAnalytics />} />
             <Route path="/auth" element={<Auth />} />
             <Route path="/resources" element={<Resources />} />
             <Route path="*" element={<NotFound />} />
