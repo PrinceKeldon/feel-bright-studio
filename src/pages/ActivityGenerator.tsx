@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -41,12 +40,7 @@ const ActivityGenerator = () => {
   const [showAlternatives, setShowAlternatives] = useState(false);
   
   const { data: activities = [], isLoading } = useActivitiesByMood(mood);
-  const { favorites, addFavorite, removeFavorite } = useFavorites();
-
-  // Helper function to check if activity is favorite
-  const isFavorite = (activityId: string) => {
-    return favorites.some(fav => fav.activity_id === activityId);
-  };
+  const { favorites, addToFavorites, removeFromFavorites, isFavorite } = useFavorites();
 
   useEffect(() => {
     if (activities.length > 0 && !currentActivity) {
@@ -87,12 +81,16 @@ const ActivityGenerator = () => {
       return;
     }
 
+    // For now, we'll use a default child profile ID. In a full implementation,
+    // this would come from the selected child profile in the app
+    const defaultChildProfileId = "default"; 
+
     try {
-      if (isFavorite(currentActivity.id)) {
-        await removeFavorite(currentActivity.id);
+      if (isFavorite(defaultChildProfileId, currentActivity.id)) {
+        await removeFromFavorites(defaultChildProfileId, currentActivity.id);
         toast.success("Removed from favorites!");
       } else {
-        await addFavorite(currentActivity.id);
+        await addToFavorites(defaultChildProfileId, currentActivity.id);
         toast.success("Added to favorites!");
       }
     } catch (error) {
@@ -185,13 +183,13 @@ const ActivityGenerator = () => {
               onClick={handleFavorite}
               variant="ghost"
               className={`text-white hover:bg-white/20 ${
-                user && isFavorite(currentActivity.id) ? 'text-red-300' : ''
+                user && isFavorite("default", currentActivity.id) ? 'text-red-300' : ''
               }`}
               disabled={!user}
             >
               <Heart 
                 className={`w-4 h-4 ${
-                  user && isFavorite(currentActivity.id) ? 'fill-current' : ''
+                  user && isFavorite("default", currentActivity.id) ? 'fill-current' : ''
                 }`} 
               />
             </Button>
