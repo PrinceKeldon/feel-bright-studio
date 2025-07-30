@@ -41,7 +41,12 @@ const ActivityGenerator = () => {
   const [showAlternatives, setShowAlternatives] = useState(false);
   
   const { data: activities = [], isLoading } = useActivitiesByMood(mood);
-  const { addToFavorites, removeFromFavorites, isFavorite } = useFavorites();
+  const { favorites, addFavorite, removeFavorite } = useFavorites();
+
+  // Helper function to check if activity is favorite
+  const isFavorite = (activityId: string) => {
+    return favorites.some(fav => fav.activity_id === activityId);
+  };
 
   useEffect(() => {
     if (activities.length > 0 && !currentActivity) {
@@ -84,10 +89,10 @@ const ActivityGenerator = () => {
 
     try {
       if (isFavorite(currentActivity.id)) {
-        await removeFromFavorites(currentActivity.id);
+        await removeFavorite(currentActivity.id);
         toast.success("Removed from favorites!");
       } else {
-        await addToFavorites(currentActivity.id);
+        await addFavorite(currentActivity.id);
         toast.success("Added to favorites!");
       }
     } catch (error) {
@@ -131,7 +136,7 @@ const ActivityGenerator = () => {
     return (
       <div className="min-h-screen bg-gradient-to-br from-lavender-soft via-mint-soft to-baby-blue flex items-center justify-center">
         <div className="text-center">
-          <MascotWizard mood={mood} />
+          <MascotWizard />
           <p className="font-poppins text-gray-600 mt-4">Finding the perfect activity for you...</p>
         </div>
       </div>
@@ -173,7 +178,7 @@ const ActivityGenerator = () => {
             Back
           </Button>
           
-          <MascotWizard mood={mood} />
+          <MascotWizard />
           
           <div className="flex gap-2">
             <Button
