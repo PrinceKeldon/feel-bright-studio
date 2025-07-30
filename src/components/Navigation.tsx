@@ -1,140 +1,194 @@
 
 import { useState } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Sparkles, Heart, Users, BookOpen, LogIn, User, Menu, X } from "lucide-react";
+import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { 
+  Menu, 
+  Home, 
+  Heart, 
+  Sparkles, 
+  BookOpen, 
+  BarChart3, 
+  LogIn,
+  LogOut,
+  User
+} from "lucide-react";
+import { useAuth } from "@/hooks/useAuth";
 
 interface NavigationProps {
   userRole?: 'child' | 'caregiver' | null;
   isAuthenticated?: boolean;
 }
 
-const Navigation = ({ userRole = null, isAuthenticated = false }: NavigationProps) => {
+const Navigation = ({ userRole, isAuthenticated }: NavigationProps) => {
   const navigate = useNavigate();
   const location = useLocation();
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const { user, signOut } = useAuth();
+  const [isOpen, setIsOpen] = useState(false);
 
-  const isActive = (path: string) => location.pathname === path;
+  // Use actual auth state if available, fallback to props
+  const actuallyAuthenticated = user ? true : (isAuthenticated ?? false);
 
   const childNavItems = [
-    { path: "/mood-selector", label: "How I Feel", icon: Heart },
-    { path: "/history", label: "My Journey", icon: Sparkles },
+    { path: "/", icon: Home, label: "Home" },
+    { path: "/mood-selector", icon: Heart, label: "How I Feel" },
+    { path: "/activity", icon: Sparkles, label: "Activity" },
+    { path: "/history", icon: BookOpen, label: "My Journey" },
   ];
 
   const caregiverNavItems = [
-    { path: "/dashboard", label: "Dashboard", icon: User },
-    { path: "/history", label: "Child's Journey", icon: Heart },
-    { path: "/resources", label: "Resources", icon: BookOpen },
+    { path: "/", icon: Home, label: "Home" },
+    { path: "/dashboard", icon: BarChart3, label: "Dashboard" },
+    { path: "/mood-selector", icon: Heart, label: "Mood Selector" },
+    { path: "/resources", icon: BookOpen, label: "Resources" },
   ];
 
-  const publicNavItems = [
-    { path: "/resources", label: "Resources", icon: BookOpen },
-    { path: "/", label: "Parents", icon: Users },
-    { path: "/", label: "Educators", icon: BookOpen },
-  ];
+  const navItems = userRole === 'caregiver' ? caregiverNavItems : childNavItems;
 
-  const getNavItems = () => {
-    if (userRole === 'child') return childNavItems;
-    if (userRole === 'caregiver' && isAuthenticated) return caregiverNavItems;
-    return publicNavItems;
+  const handleSignOut = async () => {
+    await signOut();
+    navigate("/");
+    setIsOpen(false);
   };
 
-  const navItems = getNavItems();
-
-  const handleAuthAction = () => {
-    if (isAuthenticated) {
-      // TODO: Implement logout
-      navigate("/");
-    } else {
-      navigate("/auth");
-    }
-  };
+  const NavItems = ({ mobile = false }) => (
+    <div className={`flex ${mobile ? 'flex-col space-y-2' : 'space-x-1'}`}>
+      {navItems.map((item) => {
+        const Icon = item.icon;
+        const isActive = location.pathname === item.path;
+        
+        return (
+          <Link
+            key={item.path}
+            to={item.path}
+            onClick={() => mobile && setIsOpen(false)}
+            className={`flex items-center gap-2 px-3 py-2 rounded-lg font-poppins text-sm transition-colors ${
+              isActive 
+                ? 'bg-white/20 text-gray-800 font-medium' 
+                : 'text-gray-700 hover:bg-white/10 hover:text-gray-800'
+            }`}
+          >
+            <Icon className="w-4 h-4" />
+            {item.label}
+          </Link>
+        );
+      })}
+    </div>
+  );
 
   return (
-    <nav className="relative z-10 p-6 flex justify-between items-center">
-      {/* Logo */}
-      <div className="flex items-center gap-2 cursor-pointer" onClick={() => navigate("/")}>
-        <Sparkles className="w-8 h-8 text-sky-blue" />
-        <h1 className="text-2xl font-baloo font-bold text-gray-800">WonderWizAI</h1>
-      </div>
-
-      {/* Desktop Navigation */}
-      <div className="hidden md:flex items-center gap-6">
-        {navItems.map((item, index) => (
-          <Button
-            key={index}
-            variant="ghost"
-            className={`font-poppins hover:bg-white/50 ${
-              isActive(item.path) ? 'bg-white/50 text-sky-blue' : ''
-            }`}
-            onClick={() => navigate(item.path)}
+    <header className="relative z-20 bg-white/10 backdrop-blur-md border-b border-white/20">
+      <div className="max-w-6xl mx-auto px-6 py-4">
+        <div className="flex items-center justify-between">
+          {/* Logo */}
+          <Link 
+            to="/" 
+            className="text-2xl font-baloo font-bold text-gray-800 hover:text-sky-blue transition-colors"
           >
-            <item.icon className="w-4 h-4 mr-2" />
-            {item.label}
-          </Button>
-        ))}
-        
-        {/* Auth Button */}
-        {userRole !== 'child' && (
-          <Button
-            variant="outline"
-            className="font-poppins bg-white/80 hover:bg-white"
-            onClick={handleAuthAction}
-          >
-            <LogIn className="w-4 h-4 mr-2" />
-            {isAuthenticated ? 'Logout' : 'Login'}
-          </Button>
-        )}
-      </div>
+            WonderWiz
+          </Link>
 
-      {/* Mobile Menu Button */}
-      <Button
-        variant="ghost"
-        size="icon"
-        className="md:hidden"
-        onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-      >
-        {isMobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-      </Button>
-
-      {/* Mobile Menu */}
-      {isMobileMenuOpen && (
-        <div className="absolute top-full left-0 right-0 bg-white/90 backdrop-blur-md border-t border-white/20 p-6 md:hidden">
-          <div className="flex flex-col space-y-4">
-            {navItems.map((item, index) => (
-              <Button
-                key={index}
-                variant="ghost"
-                className={`font-poppins justify-start ${
-                  isActive(item.path) ? 'bg-white/50 text-sky-blue' : ''
-                }`}
-                onClick={() => {
-                  navigate(item.path);
-                  setIsMobileMenuOpen(false);
-                }}
-              >
-                <item.icon className="w-4 h-4 mr-2" />
-                {item.label}
-              </Button>
-            ))}
+          {/* Desktop Navigation */}
+          <div className="hidden md:flex items-center space-x-4">
+            <NavItems />
             
-            {userRole !== 'child' && (
+            {actuallyAuthenticated ? (
+              <div className="flex items-center gap-3 ml-6 pl-6 border-l border-white/20">
+                <Avatar className="w-8 h-8">
+                  <AvatarFallback className="bg-sky-blue/20 text-sky-blue text-sm">
+                    <User className="w-4 h-4" />
+                  </AvatarFallback>
+                </Avatar>
+                <Button
+                  onClick={handleSignOut}
+                  variant="ghost"
+                  size="sm"
+                  className="text-gray-700 hover:text-gray-800 hover:bg-white/10"
+                >
+                  <LogOut className="w-4 h-4 mr-2" />
+                  Sign Out
+                </Button>
+              </div>
+            ) : (
               <Button
-                variant="outline"
-                className="font-poppins justify-start"
-                onClick={() => {
-                  handleAuthAction();
-                  setIsMobileMenuOpen(false);
-                }}
+                onClick={() => navigate("/auth")}
+                variant="ghost"
+                size="sm"
+                className="ml-6 pl-6 border-l border-white/20 text-gray-700 hover:text-gray-800 hover:bg-white/10"
               >
                 <LogIn className="w-4 h-4 mr-2" />
-                {isAuthenticated ? 'Logout' : 'Login'}
+                Sign In
               </Button>
             )}
           </div>
+
+          {/* Mobile Navigation */}
+          <div className="md:hidden">
+            <Sheet open={isOpen} onOpenChange={setIsOpen}>
+              <SheetTrigger asChild>
+                <Button variant="ghost" size="sm">
+                  <Menu className="w-5 h-5" />
+                </Button>
+              </SheetTrigger>
+              <SheetContent side="right" className="w-64 bg-white/95 backdrop-blur-md">
+                <div className="flex flex-col h-full">
+                  <div className="flex items-center gap-2 mb-8">
+                    <span className="text-xl font-baloo font-bold text-gray-800">
+                      WonderWiz
+                    </span>
+                  </div>
+                  
+                  <nav className="flex-1">
+                    <NavItems mobile />
+                  </nav>
+
+                  <div className="border-t border-gray-200 pt-4">
+                    {actuallyAuthenticated ? (
+                      <div className="space-y-4">
+                        <div className="flex items-center gap-3">
+                          <Avatar className="w-8 h-8">
+                            <AvatarFallback className="bg-sky-blue/20 text-sky-blue text-sm">
+                              <User className="w-4 h-4" />
+                            </AvatarFallback>
+                          </Avatar>
+                          <span className="text-sm font-poppins text-gray-700">
+                            {user?.email}
+                          </span>
+                        </div>
+                        <Button
+                          onClick={handleSignOut}
+                          variant="ghost"
+                          size="sm"
+                          className="w-full justify-start text-gray-700 hover:text-gray-800"
+                        >
+                          <LogOut className="w-4 h-4 mr-2" />
+                          Sign Out
+                        </Button>
+                      </div>
+                    ) : (
+                      <Button
+                        onClick={() => {
+                          navigate("/auth");
+                          setIsOpen(false);
+                        }}
+                        variant="ghost"
+                        size="sm"
+                        className="w-full justify-start text-gray-700 hover:text-gray-800"
+                      >
+                        <LogIn className="w-4 h-4 mr-2" />
+                        Sign In
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              </SheetContent>
+            </Sheet>
+          </div>
         </div>
-      )}
-    </nav>
+      </div>
+    </header>
   );
 };
 

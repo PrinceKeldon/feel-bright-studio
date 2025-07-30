@@ -5,18 +5,10 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Plus, Edit, Trash2, User } from "lucide-react";
-
-interface ChildProfile {
-  id: string;
-  name: string;
-  age: number;
-  avatar: string;
-  favoriteActivities: string[];
-  createdAt: string;
-}
+import { Plus, Edit, Trash2 } from "lucide-react";
+import { useChildProfiles, ChildProfile } from "@/hooks/useChildProfiles";
 
 const avatarOptions = [
   { id: "bear", label: "Bear", icon: "🐻" },
@@ -30,16 +22,7 @@ const avatarOptions = [
 ];
 
 const ChildProfileManager = () => {
-  const [profiles, setProfiles] = useState<ChildProfile[]>([
-    {
-      id: "1",
-      name: "Emma",
-      age: 7,
-      avatar: "bear",
-      favoriteActivities: ["art", "building"],
-      createdAt: "2024-01-15"
-    }
-  ]);
+  const { profiles, loading, createProfile, updateProfile, deleteProfile } = useChildProfiles();
   const [selectedProfile, setSelectedProfile] = useState<ChildProfile | null>(null);
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
@@ -49,38 +32,40 @@ const ChildProfileManager = () => {
     avatar: ""
   });
 
-  const handleCreateProfile = () => {
+  const handleCreateProfile = async () => {
     if (formData.name && formData.age && formData.avatar) {
-      const newProfile: ChildProfile = {
-        id: Date.now().toString(),
+      const { error } = await createProfile({
         name: formData.name,
         age: parseInt(formData.age),
         avatar: formData.avatar,
-        favoriteActivities: [],
-        createdAt: new Date().toISOString()
-      };
-      setProfiles([...profiles, newProfile]);
-      setFormData({ name: "", age: "", avatar: "" });
-      setIsCreateDialogOpen(false);
+        favorite_activities: []
+      });
+      
+      if (!error) {
+        setFormData({ name: "", age: "", avatar: "" });
+        setIsCreateDialogOpen(false);
+      }
     }
   };
 
-  const handleEditProfile = () => {
+  const handleEditProfile = async () => {
     if (selectedProfile && formData.name && formData.age && formData.avatar) {
-      const updatedProfiles = profiles.map(profile =>
-        profile.id === selectedProfile.id
-          ? { ...profile, name: formData.name, age: parseInt(formData.age), avatar: formData.avatar }
-          : profile
-      );
-      setProfiles(updatedProfiles);
-      setSelectedProfile(null);
-      setFormData({ name: "", age: "", avatar: "" });
-      setIsEditDialogOpen(false);
+      const { error } = await updateProfile(selectedProfile.id, {
+        name: formData.name,
+        age: parseInt(formData.age),
+        avatar: formData.avatar
+      });
+
+      if (!error) {
+        setSelectedProfile(null);
+        setFormData({ name: "", age: "", avatar: "" });
+        setIsEditDialogOpen(false);
+      }
     }
   };
 
-  const handleDeleteProfile = (id: string) => {
-    setProfiles(profiles.filter(profile => profile.id !== id));
+  const handleDeleteProfile = async (id: string) => {
+    await deleteProfile(id);
   };
 
   const openEditDialog = (profile: ChildProfile) => {
@@ -152,6 +137,15 @@ const ChildProfileManager = () => {
     </div>
   );
 
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center p-8">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-sky-blue"></div>
+        <span className="ml-2 font-poppins text-gray-600">Loading profiles...</span>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center">
@@ -190,7 +184,7 @@ const ChildProfileManager = () => {
             
             <div className="mb-4">
               <p className="text-sm font-poppins text-gray-600">
-                Favorite Activities: {profile.favoriteActivities.length || 0}
+                Favorite Activities: {profile.favorite_activities?.length || 0}
               </p>
             </div>
             

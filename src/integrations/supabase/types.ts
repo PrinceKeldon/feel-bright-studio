@@ -14,7 +14,185 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      activity_history: {
+        Row: {
+          activity_id: string
+          activity_title: string
+          child_profile_id: string
+          completed: boolean | null
+          created_at: string | null
+          duration_minutes: number | null
+          id: string
+          mood_context: string | null
+          notes: string | null
+          rating: number | null
+        }
+        Insert: {
+          activity_id: string
+          activity_title: string
+          child_profile_id: string
+          completed?: boolean | null
+          created_at?: string | null
+          duration_minutes?: number | null
+          id?: string
+          mood_context?: string | null
+          notes?: string | null
+          rating?: number | null
+        }
+        Update: {
+          activity_id?: string
+          activity_title?: string
+          child_profile_id?: string
+          completed?: boolean | null
+          created_at?: string | null
+          duration_minutes?: number | null
+          id?: string
+          mood_context?: string | null
+          notes?: string | null
+          rating?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "activity_history_child_profile_id_fkey"
+            columns: ["child_profile_id"]
+            isOneToOne: false
+            referencedRelation: "child_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      child_profiles: {
+        Row: {
+          age: number
+          avatar: string
+          caregiver_id: string
+          created_at: string | null
+          favorite_activities: string[] | null
+          id: string
+          name: string
+          updated_at: string | null
+        }
+        Insert: {
+          age: number
+          avatar: string
+          caregiver_id: string
+          created_at?: string | null
+          favorite_activities?: string[] | null
+          id?: string
+          name: string
+          updated_at?: string | null
+        }
+        Update: {
+          age?: number
+          avatar?: string
+          caregiver_id?: string
+          created_at?: string | null
+          favorite_activities?: string[] | null
+          id?: string
+          name?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "child_profiles_caregiver_id_fkey"
+            columns: ["caregiver_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      favorites: {
+        Row: {
+          activity_id: string
+          child_profile_id: string
+          created_at: string | null
+          id: string
+        }
+        Insert: {
+          activity_id: string
+          child_profile_id: string
+          created_at?: string | null
+          id?: string
+        }
+        Update: {
+          activity_id?: string
+          child_profile_id?: string
+          created_at?: string | null
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "favorites_child_profile_id_fkey"
+            columns: ["child_profile_id"]
+            isOneToOne: false
+            referencedRelation: "child_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mood_logs: {
+        Row: {
+          child_profile_id: string
+          created_at: string | null
+          id: string
+          intensity: number | null
+          mood: string
+          notes: string | null
+          sub_mood: string | null
+        }
+        Insert: {
+          child_profile_id: string
+          created_at?: string | null
+          id?: string
+          intensity?: number | null
+          mood: string
+          notes?: string | null
+          sub_mood?: string | null
+        }
+        Update: {
+          child_profile_id?: string
+          created_at?: string | null
+          id?: string
+          intensity?: number | null
+          mood?: string
+          notes?: string | null
+          sub_mood?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mood_logs_child_profile_id_fkey"
+            columns: ["child_profile_id"]
+            isOneToOne: false
+            referencedRelation: "child_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          created_at: string | null
+          email: string
+          full_name: string | null
+          id: string
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          email: string
+          full_name?: string | null
+          id: string
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          email?: string
+          full_name?: string | null
+          id?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never

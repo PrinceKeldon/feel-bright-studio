@@ -1,6 +1,5 @@
-
-import { useState } from "react";
-import { ArrowLeft, BarChart3, Heart, TrendingUp, Users, Settings } from "lucide-react";
+import { useEffect } from "react";
+import { BarChart3, Heart, TrendingUp, Users } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -9,21 +8,43 @@ import FloatingElements from "@/components/FloatingElements";
 import Navigation from "@/components/Navigation";
 import BreadcrumbNav from "@/components/ui/breadcrumb-nav";
 import ChildProfileManager from "@/components/ChildProfileManager";
+import { useAuth } from "@/hooks/useAuth";
 
 const Dashboard = () => {
   const navigate = useNavigate();
-  const [userRole] = useState<'caregiver'>('caregiver');
-  const [isAuthenticated] = useState(true);
+  const { user, loading } = useAuth();
+
+  // Redirect to auth if not authenticated
+  useEffect(() => {
+    if (!loading && !user) {
+      navigate("/auth");
+    }
+  }, [user, loading, navigate]);
 
   const breadcrumbItems = [
     { label: "Dashboard", path: "/dashboard" }
   ];
 
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-baby-blue via-lavender-soft to-mint-soft flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-sky-blue mx-auto"></div>
+          <p className="mt-4 text-gray-600 font-poppins">Loading...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return null; // Will redirect in useEffect
+  }
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-baby-blue via-lavender-soft to-mint-soft relative overflow-hidden">
       <FloatingElements />
       
-      <Navigation userRole={userRole} isAuthenticated={isAuthenticated} />
+      <Navigation userRole="caregiver" isAuthenticated={true} />
 
       <main className="relative z-10 px-6 py-8">
         <div className="max-w-6xl mx-auto">

@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -8,30 +8,61 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ArrowLeft, Mail, Lock, User, Users } from "lucide-react";
 import FloatingElements from "@/components/FloatingElements";
+import { useAuth } from "@/hooks/useAuth";
 
 const Auth = () => {
   const navigate = useNavigate();
+  const { signIn, signUp, user, loading } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
+  const [formData, setFormData] = useState({
+    email: "",
+    password: "",
+    fullName: ""
+  });
+
+  // Redirect if already authenticated
+  useEffect(() => {
+    if (user && !loading) {
+      navigate("/dashboard");
+    }
+  }, [user, loading, navigate]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
-    // TODO: Implement Supabase authentication
-    setTimeout(() => {
-      setIsLoading(false);
+    
+    const { error } = await signIn(formData.email, formData.password);
+    
+    if (!error) {
       navigate("/dashboard");
-    }, 1000);
+    }
+    
+    setIsLoading(false);
   };
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
-    // TODO: Implement Supabase user registration
-    setTimeout(() => {
-      setIsLoading(false);
-      navigate("/dashboard");
-    }, 1000);
+    
+    const { error } = await signUp(formData.email, formData.password, formData.fullName);
+    
+    setIsLoading(false);
   };
+
+  const handleInputChange = (field: string) => (e: React.ChangeEvent<HTMLInputElement>) => {
+    setFormData(prev => ({ ...prev, [field]: e.target.value }));
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-baby-blue via-lavender-soft to-mint-soft flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-sky-blue mx-auto"></div>
+          <p className="mt-4 text-gray-600 font-poppins">Loading...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-baby-blue via-lavender-soft to-mint-soft relative overflow-hidden">
@@ -83,6 +114,8 @@ const Auth = () => {
                         type="email"
                         placeholder="Enter your email"
                         className="pl-10"
+                        value={formData.email}
+                        onChange={handleInputChange('email')}
                         required
                       />
                     </div>
@@ -96,6 +129,8 @@ const Auth = () => {
                         type="password"
                         placeholder="Enter your password"
                         className="pl-10"
+                        value={formData.password}
+                        onChange={handleInputChange('password')}
                         required
                       />
                     </div>
@@ -121,6 +156,8 @@ const Auth = () => {
                         type="text"
                         placeholder="Enter your full name"
                         className="pl-10"
+                        value={formData.fullName}
+                        onChange={handleInputChange('fullName')}
                         required
                       />
                     </div>
@@ -134,6 +171,8 @@ const Auth = () => {
                         type="email"
                         placeholder="Enter your email"
                         className="pl-10"
+                        value={formData.email}
+                        onChange={handleInputChange('email')}
                         required
                       />
                     </div>
@@ -147,6 +186,8 @@ const Auth = () => {
                         type="password"
                         placeholder="Create a password"
                         className="pl-10"
+                        value={formData.password}
+                        onChange={handleInputChange('password')}
                         required
                       />
                     </div>
