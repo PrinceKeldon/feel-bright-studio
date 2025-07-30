@@ -30,6 +30,7 @@ export interface DatabaseActivity {
   supportive_messages?: any; // Json type from database
   created_at: string;
   updated_at: string;
+  sub_mood?: string;
 }
 
 export interface Activity {
@@ -58,8 +59,8 @@ export const transformDatabaseActivity = (dbActivity: DatabaseActivity): Activit
                    dbActivity.age_min === 8 && dbActivity.age_max === 10 ? '8-10' : '5-10';
   
   // Map difficulty levels
-  const difficultyMap = { 1: 'easy', 2: 'medium', 3: 'hard' };
-  const difficulty = difficultyMap[dbActivity.difficulty_level as keyof typeof difficultyMap] || 'easy';
+  const difficultyMap: Record<number, 'easy' | 'medium' | 'hard'> = { 1: 'easy', 2: 'medium', 3: 'hard' };
+  const difficulty = difficultyMap[dbActivity.difficulty_level] || 'easy';
   
   // Determine category based on database fields
   let category: 'indoor' | 'outdoor' | 'creative' | 'physical' | 'mindful' = 'indoor';
@@ -130,7 +131,7 @@ export const transformDatabaseActivity = (dbActivity: DatabaseActivity): Activit
     emotionalGoal: dbActivity.emotional_goal || 'Help manage emotions through engaging activity.',
     image: dbActivity.image || '/placeholder.svg',
     ageRange: ageRange as '5-7' | '8-10' | '5-10',
-    difficulty: difficulty as 'easy' | 'medium' | 'hard',
+    difficulty,
     estimatedTime: `${dbActivity.duration_minutes} minutes`,
     category: category,
     tags,

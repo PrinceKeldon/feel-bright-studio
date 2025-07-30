@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Search, Filter, Grid, List, Loader2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { useActivities, transformDatabaseActivity } from "@/hooks/useActivities";
+import { useActivities, transformDatabaseActivity, MaterialAlternative } from "@/hooks/useActivities";
 import ActivityCard from "./ActivityCard";
 
 interface ActivityPrompt {
@@ -13,7 +13,7 @@ interface ActivityPrompt {
   title: string;
   description: string;
   materials: string[];
-  materialAlternatives: any[];
+  materialAlternatives: MaterialAlternative[];
   steps: string[];
   emotionalGoal: string;
   image: string;
@@ -216,7 +216,7 @@ const ActivityBrowser = ({ onActivitySelect, selectedAge }: ActivityBrowserProps
             </Badge>
             
             <ActivityCard
-              activity={activity}
+              activity={activity as ActivityPrompt}
               onSelect={onActivitySelect}
               selectedAge={selectedAge}
             />

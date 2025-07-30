@@ -40,15 +40,39 @@ export const ActivitySystemStatus: React.FC = () => {
             // Parse JSON fields safely
             const materials = Array.isArray(activity.materials) ? activity.materials : [];
             const steps = Array.isArray(activity.steps) ? activity.steps : [];
-            const materialAlternatives = activity.material_alternatives || [];
-            const supportiveMessages = activity.supportive_messages || {};
+            
+            // Check for material alternatives field
+            let materialAlternatives = [];
+            try {
+              if (activity.material_alternatives) {
+                const alternatives = typeof activity.material_alternatives === 'string' 
+                  ? JSON.parse(activity.material_alternatives)
+                  : activity.material_alternatives;
+                materialAlternatives = Array.isArray(alternatives) ? alternatives : [];
+              }
+            } catch (e) {
+              console.warn('Error parsing material alternatives:', e);
+            }
+
+            // Check for supportive messages field
+            let supportiveMessages = {};
+            try {
+              if (activity.supportive_messages) {
+                supportiveMessages = typeof activity.supportive_messages === 'string'
+                  ? JSON.parse(activity.supportive_messages)
+                  : activity.supportive_messages;
+              }
+            } catch (e) {
+              console.warn('Error parsing supportive messages:', e);
+            }
             
             return {
               title: activity.title,
               materialsCount: materials.length,
               stepsCount: steps.length,
-              hasAlternatives: Array.isArray(materialAlternatives) && materialAlternatives.length > 0,
-              hasRichMessages: supportiveMessages && typeof supportiveMessages === 'object' && supportiveMessages.encouragement && supportiveMessages.encouragement.length > 50,
+              hasAlternatives: materialAlternatives.length > 0,
+              hasRichMessages: supportiveMessages && typeof supportiveMessages === 'object' && 
+                               supportiveMessages.encouragement && supportiveMessages.encouragement.length > 50,
               hasEmotionalGoal: Boolean(activity.emotional_goal),
               ageRange: `${activity.age_min}-${activity.age_max}`,
               difficulty: activity.difficulty_level,

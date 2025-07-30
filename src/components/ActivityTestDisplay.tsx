@@ -1,25 +1,27 @@
 
 import React, { useEffect, useState } from 'react';
-import { useActivities } from '@/hooks/useActivities';
+import { useActivities, transformDatabaseActivity } from '@/hooks/useActivities';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 
 export const ActivityTestDisplay: React.FC = () => {
-  const { getActivitiesByMood, loading } = useActivities();
+  const { data: activities, isLoading } = useActivities();
   const [testResults, setTestResults] = useState<any>({});
 
   useEffect(() => {
     const testAllMoods = async () => {
-      if (loading) return;
+      if (isLoading || !activities.length) return;
       
       const moods = ['happy', 'sad', 'anxious', 'frustrated', 'excited', 'bored'];
       const results: any = {};
       
       for (const mood of moods) {
-        const activities = await getActivitiesByMood(mood);
+        const moodActivities = activities.filter(activity => activity.mood === mood);
+        const transformedActivities = moodActivities.map(transformDatabaseActivity);
+        
         results[mood] = {
-          count: activities.length,
-          activities: activities.map(a => ({
+          count: transformedActivities.length,
+          activities: transformedActivities.map(a => ({
             title: a.title,
             hasAlternatives: a.materialAlternatives.length > 0,
             hasRichMessages: a.supportiveMessages.encouragement.length > 50,
@@ -34,9 +36,9 @@ export const ActivityTestDisplay: React.FC = () => {
     };
 
     testAllMoods();
-  }, [loading, getActivitiesByMood]);
+  }, [activities, isLoading]);
 
-  if (loading) {
+  if (isLoading) {
     return <div className="p-4">Loading activity test...</div>;
   }
 
