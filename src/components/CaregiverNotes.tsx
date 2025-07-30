@@ -1,3 +1,4 @@
+
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -62,6 +63,14 @@ const CaregiverNotes = ({
       setEditRating(3);
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleDeleteNote = async (noteId: string) => {
+    try {
+      await onDeleteNote(noteId);
+    } catch (error) {
+      // Error is already handled in the hook
     }
   };
 
@@ -175,7 +184,7 @@ const CaregiverNotes = ({
                         <Edit className="w-3 h-3" />
                       </Button>
                       <Button
-                        onClick={() => onDeleteNote(note.id)}
+                        onClick={() => handleDeleteNote(note.id)}
                         variant="ghost"
                         size="sm"
                         className="text-red-600 hover:text-red-700"

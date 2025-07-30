@@ -133,6 +133,39 @@ export type Database = {
           },
         ]
       }
+      caregiver_notes: {
+        Row: {
+          activity_id: string
+          caregiver_id: string
+          child_profile_id: string
+          created_at: string
+          effectiveness_rating: number
+          id: string
+          note_text: string
+          updated_at: string
+        }
+        Insert: {
+          activity_id: string
+          caregiver_id: string
+          child_profile_id: string
+          created_at?: string
+          effectiveness_rating: number
+          id?: string
+          note_text: string
+          updated_at?: string
+        }
+        Update: {
+          activity_id?: string
+          caregiver_id?: string
+          child_profile_id?: string
+          created_at?: string
+          effectiveness_rating?: number
+          id?: string
+          note_text?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       child_profiles: {
         Row: {
           age: number

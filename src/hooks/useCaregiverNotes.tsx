@@ -46,7 +46,7 @@ export const useCaregiverNotes = (activityId?: string, childProfileId?: string) 
       const { data, error } = await query;
 
       if (error) throw error;
-      setNotes(data || []);
+      setNotes((data as CaregiverNote[]) || []);
     } catch (error: any) {
       console.error('Error fetching caregiver notes:', error);
       toast({
@@ -83,13 +83,14 @@ export const useCaregiverNotes = (activityId?: string, childProfileId?: string) 
 
       if (error) throw error;
 
-      setNotes(prev => [data, ...prev]);
+      const newNote = data as CaregiverNote;
+      setNotes(prev => [newNote, ...prev]);
       toast({
         title: "Note saved",
         description: "Your observation has been saved successfully.",
       });
 
-      return { data, error: null };
+      return { data: newNote, error: null };
     } catch (error: any) {
       console.error('Error creating note:', error);
       toast({
@@ -116,8 +117,9 @@ export const useCaregiverNotes = (activityId?: string, childProfileId?: string) 
 
       if (error) throw error;
 
+      const updatedNote = data as CaregiverNote;
       setNotes(prev => prev.map(note => 
-        note.id === noteId ? { ...note, ...data } : note
+        note.id === noteId ? { ...note, ...updatedNote } : note
       ));
 
       toast({
@@ -125,7 +127,7 @@ export const useCaregiverNotes = (activityId?: string, childProfileId?: string) 
         description: "Your observation has been updated successfully.",
       });
 
-      return { data, error: null };
+      return { data: updatedNote, error: null };
     } catch (error: any) {
       console.error('Error updating note:', error);
       toast({
@@ -137,7 +139,7 @@ export const useCaregiverNotes = (activityId?: string, childProfileId?: string) 
     }
   };
 
-  const deleteNote = async (noteId: string) => {
+  const deleteNote = async (noteId: string): Promise<void> => {
     try {
       const { error } = await supabase
         .from('caregiver_notes')
@@ -152,8 +154,6 @@ export const useCaregiverNotes = (activityId?: string, childProfileId?: string) 
         title: "Note deleted",
         description: "Your observation has been deleted.",
       });
-
-      return { error: null };
     } catch (error: any) {
       console.error('Error deleting note:', error);
       toast({
@@ -161,7 +161,7 @@ export const useCaregiverNotes = (activityId?: string, childProfileId?: string) 
         description: error.message,
         variant: "destructive",
       });
-      return { error };
+      throw error;
     }
   };
 
