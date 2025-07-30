@@ -1,8 +1,9 @@
 
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { ArrowLeft, ArrowRight, Frown, Smile, Meh, Zap, Heart, Cloud, Users } from "lucide-react";
 import FloatingElements from "@/components/FloatingElements";
 import { useMoodLogs } from "@/hooks/useMoodLogs";
@@ -12,24 +13,58 @@ import { useAuth } from "@/hooks/useAuth";
 
 const MoodSelector = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { user } = useAuth();
   const { profiles } = useChildProfiles();
   const { createMoodLog } = useMoodLogs();
-  const [selectedChildId, setSelectedChildId] = useState("");
+  
+  // Get pre-selected child from URL parameters
+  const preSelectedChildId = searchParams.get('childId');
+  const preSelectedChildName = searchParams.get('childName');
+  
+  const [selectedChildId, setSelectedChildId] = useState(preSelectedChildId || "");
   const [selectedPrimaryMood, setSelectedPrimaryMood] = useState("");
   const [selectedSubMoods, setSelectedSubMoods] = useState<string[]>([]);
   
-  // Determine initial step based on user authentication and profile availability
+  // Determine initial step based on user authentication, profile availability, and pre-selection
   const getInitialStep = () => {
     if (!user) return 1; // Anonymous users go straight to mood selection
+    if (preSelectedChildId) return 1; // Pre-selected child, skip to mood selection
     if (profiles.length === 0) return 1; // No profiles available, skip to mood selection
     return 0; // Authenticated users with profiles start with child selection
   };
   
   const [step, setStep] = useState(getInitialStep());
 
+  // Update step when pre-selected child is available
+  useEffect(() => {
+    if (preSelectedChildId && user) {
+      setStep(1);
+    }
+  }, [preSelectedChildId, user]);
+
   // Filter out profiles with empty IDs to prevent Select.Item error
   const validProfiles = profiles.filter(profile => profile.id && profile.id.trim() !== '');
+
+  // Find the pre-selected child profile for display
+  const preSelectedProfile = preSelectedChildId ? 
+    validProfiles.find(profile => profile.id === preSelectedChildId) : null;
+
+  const avatarOptions = [
+    { id: "bear", label: "Bear", icon: "🐻" },
+    { id: "cat", label: "Cat", icon: "🐱" },
+    { id: "dog", label: "Dog", icon: "🐶" },
+    { id: "rabbit", label: "Rabbit", icon: "🐰" },
+    { id: "fox", label: "Fox", icon: "🦊" },
+    { id: "owl", label: "Owl", icon: "🦉" },
+    { id: "lion", label: "Lion", icon: "🦁" },
+    { id: "panda", label: "Panda", icon: "🐼" },
+  ];
+
+  const getAvatarIcon = (avatarId: string) => {
+    const avatar = avatarOptions.find(a => a.id === avatarId);
+    return avatar ? avatar.icon : "🧸";
+  };
 
   const primaryMoods = [
     { 
@@ -132,10 +167,10 @@ const MoodSelector = () => {
   const handleBack = () => {
     if (step === 2) {
       setStep(1);
-    } else if (step === 1 && user && validProfiles.length > 0) {
+    } else if (step === 1 && user && validProfiles.length > 0 && !preSelectedChildId) {
       setStep(0);
     } else {
-      navigate("/");
+      navigate(preSelectedChildId ? "/dashboard" : "/");
     }
   };
 
@@ -153,7 +188,21 @@ const MoodSelector = () => {
           <ArrowLeft className="w-4 h-4 mr-2" />
           Back
         </Button>
-        <h1 className="text-xl font-baloo font-bold text-gray-800">Tell me how you feel</h1>
+        <div className="flex items-center gap-3">
+          {preSelectedProfile && (
+            <div className="flex items-center gap-2 bg-white/50 rounded-full px-3 py-1">
+              <Avatar className="w-6 h-6">
+                <AvatarFallback className="text-sm bg-sky-blue/20">
+                  {getAvatarIcon(preSelectedProfile.avatar)}
+                </AvatarFallback>
+              </Avatar>
+              <span className="text-sm font-baloo font-semibold text-gray-700">
+                {preSelectedProfile.name}
+              </span>
+            </div>
+          )}
+          <h1 className="text-xl font-baloo font-bold text-gray-800">Tell me how you feel</h1>
+        </div>
         <div className="w-16" /> {/* Spacer */}
       </header>
 
@@ -241,16 +290,38 @@ const MoodSelector = () => {
         ) : step === 1 ? (
           <div className="max-w-4xl mx-auto">
             <div className="text-center mb-12">
-              <h2 className="text-3xl md:text-4xl font-baloo font-bold text-gray-800 mb-4">
-                What's your main feeling right now?
-              </h2>
-              <p className="text-lg font-poppins text-gray-600">
-                Pick the one that feels most like you today
-              </p>
-              {!user && (
-                <p className="text-sm font-poppins text-gray-500 mt-2">
-                  ✨ No account needed - just pick your mood and get started!
-                </p>
+              {preSelectedProfile ? (
+                <div>
+                  <div className="flex justify-center items-center gap-4 mb-4">
+                    <Avatar className="w-16 h-16">
+                      <AvatarFallback className="text-2xl bg-sky-blue/20">
+                        {getAvatarIcon(preSelectedProfile.avatar)}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div>
+                      <h2 className="text-3xl md:text-4xl font-baloo font-bold text-gray-800">
+                        How is {preSelectedProfile.name} feeling today?
+                      </h2>
+                      <p className="text-lg font-poppins text-gray-600">
+                        Pick the one that feels most like you right now
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div>
+                  <h2 className="text-3xl md:text-4xl font-baloo font-bold text-gray-800 mb-4">
+                    What's your main feeling right now?
+                  </h2>
+                  <p className="text-lg font-poppins text-gray-600">
+                    Pick the one that feels most like you today
+                  </p>
+                  {!user && (
+                    <p className="text-sm font-poppins text-gray-500 mt-2">
+                      ✨ No account needed - just pick your mood and get started!
+                    </p>
+                  )}
+                </div>
               )}
             </div>
 
@@ -280,7 +351,11 @@ const MoodSelector = () => {
           <div className="max-w-3xl mx-auto">
             <div className="text-center mb-12">
               <h2 className="text-3xl md:text-4xl font-baloo font-bold text-gray-800 mb-4">
-                Tell me more about feeling {selectedPrimaryMood}
+                {preSelectedProfile ? (
+                  <>Tell me more about {preSelectedProfile.name} feeling {selectedPrimaryMood}</>
+                ) : (
+                  <>Tell me more about feeling {selectedPrimaryMood}</>
+                )}
               </h2>
               <p className="text-lg font-poppins text-gray-600">
                 You can pick more than one! Or skip if none feel right.

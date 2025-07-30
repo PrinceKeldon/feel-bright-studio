@@ -49,6 +49,10 @@ const ChildProfileCard = ({ profile, onEdit, onDelete }: ChildProfileCardProps) 
     return "text-sky-blue";
   };
 
+  const handleMoodSelector = () => {
+    navigate(`/mood-selector?childId=${profile.id}&childName=${encodeURIComponent(profile.name)}`);
+  };
+
   return (
     <Card className="bg-white/90 backdrop-blur-sm border-0 shadow-lg p-6 hover:shadow-xl transition-shadow duration-300">
       {/* Header with Avatar and Basic Info */}
@@ -106,22 +110,34 @@ const ChildProfileCard = ({ profile, onEdit, onDelete }: ChildProfileCardProps) 
       </div>
 
       {/* Action Buttons */}
-      <div className="flex gap-2">
+      <div className="space-y-3">
+        {/* Primary Action: Start Mood Flow */}
         <Button
-          onClick={() => navigate(`/child/${profile.id}/analytics`)}
-          className="flex-1 bg-sky-blue hover:bg-sky-blue/90 text-white font-baloo"
+          onClick={handleMoodSelector}
+          className="w-full bg-coral-warm hover:bg-coral-warm/90 text-white font-baloo text-lg py-3 shadow-lg hover:shadow-xl transition-all duration-300"
         >
-          <Eye className="w-4 h-4 mr-2" />
-          View Insights
+          <Heart className="w-5 h-5 mr-2" />
+          Tell me how you feel today 💭
         </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => onEdit(profile)}
-          className="px-3"
-        >
-          <Edit className="w-4 h-4" />
-        </Button>
+        
+        {/* Secondary Actions */}
+        <div className="flex gap-2">
+          <Button
+            onClick={() => navigate(`/child/${profile.id}/analytics`)}
+            className="flex-1 bg-sky-blue hover:bg-sky-blue/90 text-white font-baloo"
+          >
+            <Eye className="w-4 h-4 mr-2" />
+            View Insights
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => onEdit(profile)}
+            className="px-3"
+          >
+            <Edit className="w-4 h-4" />
+          </Button>
+        </div>
       </div>
     </Card>
   );
