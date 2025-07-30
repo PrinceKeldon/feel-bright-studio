@@ -1,8 +1,9 @@
+
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { ArrowLeft, ArrowRight, Frown, Smile, Meh, Zap, Heart, Cloud } from "lucide-react";
+import { ArrowLeft, ArrowRight, Frown, Smile, Meh, Zap, Heart, Cloud, Users } from "lucide-react";
 import FloatingElements from "@/components/FloatingElements";
 import { useMoodLogs } from "@/hooks/useMoodLogs";
 import { useChildProfiles } from "@/hooks/useChildProfiles";
@@ -17,7 +18,15 @@ const MoodSelector = () => {
   const [selectedChildId, setSelectedChildId] = useState("");
   const [selectedPrimaryMood, setSelectedPrimaryMood] = useState("");
   const [selectedSubMoods, setSelectedSubMoods] = useState<string[]>([]);
-  const [step, setStep] = useState(user ? 1 : 0); // Start with child selection if authenticated
+  
+  // Determine initial step based on user authentication and profile availability
+  const getInitialStep = () => {
+    if (!user) return 1; // Anonymous users go straight to mood selection
+    if (profiles.length === 0) return 1; // No profiles available, skip to mood selection
+    return 0; // Authenticated users with profiles start with child selection
+  };
+  
+  const [step, setStep] = useState(getInitialStep());
 
   // Filter out profiles with empty IDs to prevent Select.Item error
   const validProfiles = profiles.filter(profile => profile.id && profile.id.trim() !== '');
@@ -97,7 +106,7 @@ const MoodSelector = () => {
   };
 
   const handleNext = async () => {
-    // Save mood log to database if authenticated
+    // Only save mood log to database if authenticated and has a child profile selected
     if (user && selectedChildId) {
       const moodData = {
         child_profile_id: selectedChildId,
@@ -108,11 +117,12 @@ const MoodSelector = () => {
       await createMoodLog(moodData);
     }
 
-    // Store mood data and navigate to activity generator
+    // Store mood data and navigate to activity generator (works for both anonymous and authenticated users)
     const moodDataForActivity = {
       primaryMood: selectedPrimaryMood,
       subMoods: selectedSubMoods,
-      childProfileId: selectedChildId || undefined
+      childProfileId: selectedChildId || undefined,
+      isAnonymous: !user || !selectedChildId
     };
     
     localStorage.setItem('moodData', JSON.stringify(moodDataForActivity));
@@ -122,7 +132,7 @@ const MoodSelector = () => {
   const handleBack = () => {
     if (step === 2) {
       setStep(1);
-    } else if (step === 1 && user) {
+    } else if (step === 1 && user && validProfiles.length > 0) {
       setStep(0);
     } else {
       navigate("/");
@@ -149,7 +159,7 @@ const MoodSelector = () => {
 
       <main className="relative z-10 px-6 py-8">
         {step === 0 ? (
-          // Child selection step (only for authenticated users)
+          // Child selection step (only for authenticated users with profiles)
           <div className="max-w-2xl mx-auto">
             <div className="text-center mb-12">
               <h2 className="text-3xl md:text-4xl font-baloo font-bold text-gray-800 mb-4">
@@ -179,20 +189,52 @@ const MoodSelector = () => {
                     </Select>
                   ) : (
                     <div className="p-4 text-center text-gray-500 bg-gray-50 rounded-lg">
-                      No child profiles found. Please create a child profile first.
+                      No child profiles found. 
+                      <Button 
+                        variant="link" 
+                        onClick={() => setStep(1)}
+                        className="text-sky-blue hover:text-sky-blue/80 p-0 ml-2"
+                      >
+                        Continue without profile
+                      </Button>
                     </div>
                   )}
                 </div>
 
-                <Button 
-                  onClick={handleChildSelect}
-                  disabled={!selectedChildId || validProfiles.length === 0}
-                  size="lg"
-                  className="w-full bg-sky-blue hover:bg-sky-blue/90 text-white font-baloo text-xl px-8 py-4 rounded-full"
-                >
-                  Continue
-                  <ArrowRight className="w-5 h-5 ml-2" />
-                </Button>
+                <div className="flex gap-3">
+                  <Button 
+                    onClick={handleChildSelect}
+                    disabled={!selectedChildId}
+                    size="lg"
+                    className="flex-1 bg-sky-blue hover:bg-sky-blue/90 text-white font-baloo text-xl px-8 py-4 rounded-full"
+                  >
+                    Continue with Profile
+                    <ArrowRight className="w-5 h-5 ml-2" />
+                  </Button>
+                  
+                  <Button 
+                    onClick={() => setStep(1)}
+                    variant="outline"
+                    size="lg"
+                    className="flex-1 bg-white/80 font-baloo text-xl px-8 py-4 rounded-full"
+                  >
+                    Skip for Now
+                  </Button>
+                </div>
+              </div>
+            </Card>
+
+            {/* Anonymous info card */}
+            <Card className="bg-sunshine-yellow/10 border-sunshine-yellow/30 p-6 mt-6">
+              <div className="flex items-start gap-4">
+                <Users className="w-6 h-6 text-sunshine-yellow flex-shrink-0 mt-1" />
+                <div>
+                  <h3 className="font-baloo font-semibold text-lg mb-2">Why create child profiles?</h3>
+                  <p className="font-poppins text-gray-700 text-sm">
+                    Track mood patterns, save favorite activities, and get personalized insights over time. 
+                    Your child can still use the app without a profile!
+                  </p>
+                </div>
               </div>
             </Card>
           </div>
@@ -205,6 +247,11 @@ const MoodSelector = () => {
               <p className="text-lg font-poppins text-gray-600">
                 Pick the one that feels most like you today
               </p>
+              {!user && (
+                <p className="text-sm font-poppins text-gray-500 mt-2">
+                  ✨ No account needed - just pick your mood and get started!
+                </p>
+              )}
             </div>
 
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">

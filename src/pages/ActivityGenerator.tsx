@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { ArrowLeft, RefreshCw, Printer, Heart, Sparkles, ChevronDown, ChevronUp, Star } from "lucide-react";
+import { ArrowLeft, RefreshCw, Printer, Heart, Sparkles, ChevronDown, ChevronUp, Star, LogIn, Users } from "lucide-react";
 import FloatingElements from "@/components/FloatingElements";
 import { ActivityPrompt, getActivitiesByMood } from "@/data/activityDatabase";
 import { useActivityHistory } from "@/hooks/useActivityHistory";
@@ -46,8 +46,8 @@ const ActivityGenerator = () => {
       setRating(0);
       setCurrentHistoryId(null);
 
-      // Create history entry if user is authenticated and has a child profile
-      if (user && moodData?.childProfileId && randomActivity) {
+      // Create history entry only if user is authenticated and has a child profile
+      if (user && moodData?.childProfileId && !moodData?.isAnonymous && randomActivity) {
         const { data } = await createHistoryEntry({
           child_profile_id: moodData.childProfileId,
           activity_id: randomActivity.id,
@@ -74,7 +74,7 @@ const ActivityGenerator = () => {
   };
 
   const handleToggleFavorite = async () => {
-    if (!user || !moodData?.childProfileId || !activity) return;
+    if (!user || !moodData?.childProfileId || !activity || moodData?.isAnonymous) return;
 
     const childId = moodData.childProfileId;
     const activityId = activity.id;
@@ -146,6 +146,9 @@ const ActivityGenerator = () => {
 
   if (!activity) return null;
 
+  const isAnonymous = !user || moodData?.isAnonymous;
+  const canSaveFavorites = user && moodData?.childProfileId && !isAnonymous;
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-baby-blue via-lavender-soft to-mint-soft relative overflow-hidden">
       <FloatingElements />
@@ -175,6 +178,29 @@ const ActivityGenerator = () => {
 
       <main className="relative z-10 px-6 py-8">
         <div className="max-w-4xl mx-auto">
+          {/* Anonymous User Upgrade Prompt */}
+          {isAnonymous && (
+            <Card className="bg-gradient-to-r from-sage-green/10 to-sky-blue/10 border-sage-green/30 p-6 mb-6">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-4">
+                  <div className="w-12 h-12 bg-sage-green/20 rounded-full flex items-center justify-center">
+                    <Users className="w-6 h-6 text-sage-green" />
+                  </div>
+                  <div>
+                    <h3 className="font-baloo font-semibold text-lg mb-1">Want to save your favorites?</h3>
+                    <p className="font-poppins text-sm text-gray-600">
+                      Create a free caregiver account to track mood patterns and save favorite activities!
+                    </p>
+                  </div>
+                </div>
+                <Button onClick={() => navigate('/auth')} className="bg-sage-green hover:bg-sage-green/90 text-white font-baloo">
+                  <LogIn className="w-4 h-4 mr-2" />
+                  Sign Up Free
+                </Button>
+              </div>
+            </Card>
+          )}
+
           <Card className="bg-white/90 backdrop-blur-sm border-0 shadow-2xl overflow-hidden animate-fade-in-up">
             {/* Activity Header */}
             <div className="bg-gradient-to-r from-sky-blue to-purple-400 p-8 text-white text-center">
@@ -198,7 +224,7 @@ const ActivityGenerator = () => {
               </div>
 
               {/* Favorite and Complete Actions */}
-              {user && moodData?.childProfileId && (
+              {canSaveFavorites && (
                 <div className="flex justify-center gap-4">
                   <Button
                     onClick={handleToggleFavorite}
@@ -225,7 +251,7 @@ const ActivityGenerator = () => {
 
             <div className="p-8">
               {/* Completion Status and Rating */}
-              {user && moodData?.childProfileId && isCompleted && (
+              {canSaveFavorites && isCompleted && (
                 <Card className="bg-green-50 border-green-200 p-6 mb-8">
                   <div className="text-center">
                     <h3 className="font-baloo font-semibold text-lg mb-4 text-green-800">
