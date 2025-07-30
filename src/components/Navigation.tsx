@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -26,6 +25,14 @@ interface NavigationProps {
   showProfileCount?: boolean;
 }
 
+interface NavItem {
+  path: string;
+  icon: React.ComponentType<{ className?: string }>;
+  label: string;
+  description: string;
+  badge?: number;
+}
+
 const Navigation = ({ userRole, isAuthenticated, showProfileCount = true }: NavigationProps) => {
   const navigate = useNavigate();
   const location = useLocation();
@@ -36,14 +43,14 @@ const Navigation = ({ userRole, isAuthenticated, showProfileCount = true }: Navi
   // Use actual auth state if available, fallback to props
   const actuallyAuthenticated = user ? true : (isAuthenticated ?? false);
 
-  const childNavItems = [
+  const childNavItems: NavItem[] = [
     { path: "/", icon: Home, label: "Home", description: "Start your journey" },
     { path: "/mood-selector", icon: Heart, label: "How I Feel", description: "Choose your mood" },
     { path: "/activity", icon: Sparkles, label: "Activity", description: "Fun activities" },
     { path: "/history", icon: BookOpen, label: "My Journey", description: "See your progress" },
   ];
 
-  const caregiverNavItems = [
+  const caregiverNavItems: NavItem[] = [
     { path: "/", icon: Home, label: "Home", description: "Welcome back" },
     { path: "/dashboard", icon: BarChart3, label: "Dashboard", description: "Manage profiles", badge: profiles.length },
     { path: "/mood-selector", icon: Heart, label: "Mood Selector", description: "Help your child" },
@@ -79,7 +86,7 @@ const Navigation = ({ userRole, isAuthenticated, showProfileCount = true }: Navi
             <div className={mobile ? 'flex-1' : ''}>
               <div className="flex items-center gap-2">
                 {item.label}
-                {item.badge && showProfileCount && (
+                {item.badge !== undefined && showProfileCount && (
                   <Badge 
                     variant="secondary" 
                     className="bg-sky-blue/20 text-sky-blue text-xs px-2 py-0.5"
