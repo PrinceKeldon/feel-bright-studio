@@ -60,6 +60,23 @@ const ActivitySelector = ({ mood, onActivitySelect, selectedAge }: ActivitySelec
     return count;
   };
 
+  // Convert Activity to ActivityPrompt format
+  const convertToActivityPrompt = (activity: any): ActivityPrompt => ({
+    id: activity.id,
+    title: activity.title,
+    description: activity.description,
+    materials: activity.materials,
+    materialAlternatives: activity.materialAlternatives,
+    steps: activity.steps,
+    emotionalGoal: activity.emotionalGoal,
+    image: activity.image,
+    ageRange: activity.ageRange,
+    difficulty: activity.difficulty,
+    estimatedTime: activity.estimatedTime,
+    category: activity.category,
+    tags: activity.tags,
+  });
+
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-12">
@@ -205,7 +222,7 @@ const ActivitySelector = ({ mood, onActivitySelect, selectedAge }: ActivitySelec
         {filteredActivities.map((activity) => (
           <ActivityCard
             key={activity.id}
-            activity={activity}
+            activity={convertToActivityPrompt(activity)}
             onSelect={onActivitySelect}
             selectedAge={selectedAge}
           />

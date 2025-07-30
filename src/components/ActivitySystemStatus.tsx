@@ -6,16 +6,16 @@ import { Badge } from '@/components/ui/badge';
 import { CheckCircle, AlertCircle, Clock } from 'lucide-react';
 
 export const ActivitySystemStatus: React.FC = () => {
-  const { loading } = useActivities();
-  const [moodResults, setMoodResults] = useState<any>({});
+  const { isLoading } = useActivities();
+  const [moodResults, setMoodResults] = useState<Record<string, any>>({});
   const [systemHealth, setSystemHealth] = useState<'loading' | 'healthy' | 'needs-attention'>('loading');
 
   useEffect(() => {
     const testComprehensiveSystem = async () => {
-      if (loading) return;
+      if (isLoading) return;
       
       const moods = ['happy', 'sad', 'anxious', 'frustrated', 'excited', 'bored'];
-      const results: any = {};
+      const results: Record<string, any> = {};
       let totalActivities = 0;
       let healthyMoods = 0;
       
@@ -48,7 +48,7 @@ export const ActivitySystemStatus: React.FC = () => {
               materialsCount: materials.length,
               stepsCount: steps.length,
               hasAlternatives: Array.isArray(materialAlternatives) && materialAlternatives.length > 0,
-              hasRichMessages: supportiveMessages.encouragement && supportiveMessages.encouragement.length > 50,
+              hasRichMessages: supportiveMessages && typeof supportiveMessages === 'object' && supportiveMessages.encouragement && supportiveMessages.encouragement.length > 50,
               hasEmotionalGoal: Boolean(activity.emotional_goal),
               ageRange: `${activity.age_min}-${activity.age_max}`,
               difficulty: activity.difficulty_level,
@@ -89,9 +89,9 @@ export const ActivitySystemStatus: React.FC = () => {
     };
 
     testComprehensiveSystem();
-  }, [loading]);
+  }, [isLoading]);
 
-  if (loading || systemHealth === 'loading') {
+  if (isLoading || systemHealth === 'loading') {
     return (
       <Card className="w-full">
         <CardHeader>
@@ -156,7 +156,7 @@ export const ActivitySystemStatus: React.FC = () => {
           <Card key={mood} className={`w-full ${data.isHealthy ? 'border-green-200' : 'border-yellow-200'}`}>
             <CardHeader>
               <CardTitle className="flex items-center justify-between">
-                <span className="capitalize text-lg">{mood} Mood</span>
+                <span className="capitalize text-lg">{mood}</span>
                 <Badge variant={data.isHealthy ? "default" : "destructive"}>
                   {data.count} Activities
                 </Badge>

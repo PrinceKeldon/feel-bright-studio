@@ -52,13 +52,14 @@ export interface Activity {
   };
 }
 
-const transformDatabaseActivity = (dbActivity: DatabaseActivity): Activity => {
+export const transformDatabaseActivity = (dbActivity: DatabaseActivity): Activity => {
   // Map age ranges
   const ageRange = dbActivity.age_min === 5 && dbActivity.age_max === 7 ? '5-7' :
                    dbActivity.age_min === 8 && dbActivity.age_max === 10 ? '8-10' : '5-10';
   
   // Map difficulty levels
   const difficultyMap = { 1: 'easy', 2: 'medium', 3: 'hard' };
+  const difficulty = difficultyMap[dbActivity.difficulty_level as keyof typeof difficultyMap] || 'easy';
   
   // Determine category based on database fields
   let category: 'indoor' | 'outdoor' | 'creative' | 'physical' | 'mindful' = 'indoor';
@@ -119,7 +120,7 @@ const transformDatabaseActivity = (dbActivity: DatabaseActivity): Activity => {
     }
   }
 
-  const transformedActivity = {
+  const transformedActivity: Activity = {
     id: dbActivity.id,
     title: dbActivity.title,
     description: dbActivity.description,
@@ -129,7 +130,7 @@ const transformDatabaseActivity = (dbActivity: DatabaseActivity): Activity => {
     emotionalGoal: dbActivity.emotional_goal || 'Help manage emotions through engaging activity.',
     image: dbActivity.image || '/placeholder.svg',
     ageRange: ageRange as '5-7' | '8-10' | '5-10',
-    difficulty: difficultyMap[dbActivity.difficulty_level as keyof typeof difficultyMap] || 'easy',
+    difficulty: difficulty as 'easy' | 'medium' | 'hard',
     estimatedTime: `${dbActivity.duration_minutes} minutes`,
     category: category,
     tags,
@@ -147,8 +148,9 @@ const transformDatabaseActivity = (dbActivity: DatabaseActivity): Activity => {
 };
 
 export const useActivities = () => {
-  const [activities, setActivities] = useState<Activity[]>([]);
+  const [activities, setActivities] = useState<DatabaseActivity[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const { toast } = useToast();
 
   const fetchActivities = async () => {
@@ -167,15 +169,16 @@ export const useActivities = () => {
       console.log(`Fetched ${data?.length || 0} activities from database`);
       
       if (data && data.length > 0) {
-        const transformedActivities = data.map(transformDatabaseActivity);
-        console.log('Transformed activities:', transformedActivities.length, 'activities ready');
-        setActivities(transformedActivities);
+        console.log('Activities loaded successfully');
+        setActivities(data);
+        setError(null);
       } else {
         console.warn('No activities found in database');
         setActivities([]);
       }
     } catch (error: any) {
       console.error('Error fetching activities:', error);
+      setError(error.message || "Failed to load activities from the database");
       toast({
         title: "Error loading activities",
         description: error.message || "Failed to load activities from the database",
@@ -191,49 +194,10 @@ export const useActivities = () => {
     fetchActivities();
   }, []);
 
-  const getActivitiesByMoodFromDatabase = async (mood: string, childAge?: number): Promise<Activity[]> => {
-    try {
-      console.log(`Fetching activities for mood: ${mood}, age: ${childAge}`);
-      
-      let query = supabase
-        .from('activities')
-        .select('*')
-        .eq('mood', mood.toLowerCase())
-        .order('created_at', { ascending: true });
-
-      // Add age filtering if provided
-      if (childAge) {
-        query = query
-          .lte('age_min', childAge)
-          .gte('age_max', childAge);
-      }
-
-      const { data, error } = await query;
-
-      if (error) {
-        console.error('Error fetching activities by mood:', error);
-        return [];
-      }
-
-      console.log(`Found ${data?.length || 0} activities for mood ${mood}`);
-      
-      if (data && data.length > 0) {
-        const transformedActivities = data.map(transformDatabaseActivity);
-        console.log('Transformed mood activities:', transformedActivities.map(a => a.title));
-        return transformedActivities;
-      }
-      
-      return [];
-    } catch (error) {
-      console.error('Error in getActivitiesByMoodFromDatabase:', error);
-      return [];
-    }
-  };
-
   return {
-    activities,
-    loading,
-    getActivitiesByMood: getActivitiesByMoodFromDatabase,
+    data: activities,
+    isLoading: loading,
+    error,
     refetch: fetchActivities,
   };
 };
@@ -242,11 +206,13 @@ export const useActivities = () => {
 export const useActivitiesByMood = (mood: string, childAge?: number) => {
   const [data, setData] = useState<Activity[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const { toast } = useToast();
 
   useEffect(() => {
     const fetchMoodActivities = async () => {
       setIsLoading(true);
+      setError(null);
       try {
         console.log(`Fetching activities for mood: ${mood}, age: ${childAge}`);
         
@@ -282,6 +248,7 @@ export const useActivitiesByMood = (mood: string, childAge?: number) => {
         }
       } catch (error: any) {
         console.error('Error in useActivitiesByMood:', error);
+        setError(error.message || `Failed to load activities for ${mood} mood`);
         toast({
           title: "Error loading activities",
           description: `Failed to load activities for ${mood} mood`,
@@ -298,5 +265,5 @@ export const useActivitiesByMood = (mood: string, childAge?: number) => {
     }
   }, [mood, childAge, toast]);
 
-  return { data, isLoading };
+  return { data, isLoading, error };
 };

@@ -68,7 +68,7 @@ const ActivityBrowser = ({ onActivitySelect, selectedAge }: ActivityBrowserProps
 
   const availableMoods = [...new Set(allActivities.map(activity => activity.mood))];
 
-  const moodColors = {
+  const moodColors: Record<string, string> = {
     sad: 'bg-blue-200 text-blue-800',
     anxious: 'bg-purple-200 text-purple-800',
     excited: 'bg-yellow-200 text-yellow-800',
@@ -79,7 +79,7 @@ const ActivityBrowser = ({ onActivitySelect, selectedAge }: ActivityBrowserProps
     scared: 'bg-purple-200 text-purple-800'
   };
 
-  const moodEmojis = {
+  const moodEmojis: Record<string, string> = {
     sad: '😢',
     anxious: '😰',
     excited: '🤩',
@@ -148,7 +148,7 @@ const ActivityBrowser = ({ onActivitySelect, selectedAge }: ActivityBrowserProps
                 onClick={() => setSelectedMood(mood)}
                 className="font-poppins capitalize"
               >
-                {moodEmojis[mood as keyof typeof moodEmojis]} {mood}
+                {moodEmojis[mood] || '❓'} {mood}
               </Button>
             ))}
           </div>
@@ -177,7 +177,7 @@ const ActivityBrowser = ({ onActivitySelect, selectedAge }: ActivityBrowserProps
           <span className="font-poppins text-sm text-gray-600">Sort by:</span>
           <select
             value={sortBy}
-            onChange={(e) => setSortBy(e.target.value as any)}
+            onChange={(e) => setSortBy(e.target.value as 'difficulty' | 'time' | 'mood')}
             className="px-3 py-1 border rounded font-poppins text-sm"
           >
             <option value="mood">Mood</option>
@@ -210,9 +210,9 @@ const ActivityBrowser = ({ onActivitySelect, selectedAge }: ActivityBrowserProps
           <div key={activity.id} className="relative">
             {/* Mood Badge */}
             <Badge 
-              className={`absolute -top-2 -right-2 z-10 ${moodColors[activity.mood as keyof typeof moodColors] || 'bg-gray-200 text-gray-800'}`}
+              className={`absolute -top-2 -right-2 z-10 ${moodColors[activity.mood] || 'bg-gray-200 text-gray-800'}`}
             >
-              {moodEmojis[activity.mood as keyof typeof moodEmojis]} {activity.mood}
+              {moodEmojis[activity.mood] || '❓'} {activity.mood}
             </Badge>
             
             <ActivityCard

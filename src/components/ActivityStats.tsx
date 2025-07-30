@@ -54,8 +54,8 @@ const ActivityStats = () => {
       return acc;
     }, {} as Record<string, number>);
 
-    const averageSteps = allActivities.reduce((sum, activity) => sum + activity.steps.length, 0) / totalActivities;
-    const averageMaterials = allActivities.reduce((sum, activity) => sum + activity.materials.length, 0) / totalActivities;
+    const averageSteps = totalActivities > 0 ? allActivities.reduce((sum, activity) => sum + activity.steps.length, 0) / totalActivities : 0;
+    const averageMaterials = totalActivities > 0 ? allActivities.reduce((sum, activity) => sum + activity.materials.length, 0) / totalActivities : 0;
 
     return {
       totalActivities,
@@ -68,7 +68,7 @@ const ActivityStats = () => {
     };
   }, [dbActivities]);
 
-  const moodEmojis = {
+  const moodEmojis: Record<string, string> = {
     sad: '😢',
     anxious: '😰',
     excited: '🤩',
@@ -77,7 +77,7 @@ const ActivityStats = () => {
     frustrated: '😤'
   };
 
-  const categoryEmojis = {
+  const categoryEmojis: Record<string, string> = {
     creative: '🎨',
     physical: '🏃',
     mindful: '🧘',
@@ -149,7 +149,7 @@ const ActivityStats = () => {
         <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
           {stats.moodCounts.map(({ mood, count, percentage }) => (
             <div key={mood} className="text-center p-4 bg-gray-50 rounded-lg">
-              <div className="text-2xl mb-2">{moodEmojis[mood as keyof typeof moodEmojis] || '❓'}</div>
+              <div className="text-2xl mb-2">{moodEmojis[mood] || '❓'}</div>
               <div className="font-baloo font-semibold text-lg capitalize">{mood}</div>
               <div className="font-poppins text-sm text-gray-600">{count} activities</div>
               <div className="font-poppins text-xs text-gray-500">{percentage.toFixed(1)}%</div>
@@ -188,7 +188,7 @@ const ActivityStats = () => {
             {Object.entries(stats.categoryCounts).map(([category, count]) => (
               <div key={category} className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <span className="text-xl">{categoryEmojis[category as keyof typeof categoryEmojis] || '📝'}</span>
+                  <span className="text-xl">{categoryEmojis[category] || '📝'}</span>
                   <span className="font-poppins capitalize">{category}</span>
                 </div>
                 <div className="font-poppins text-sm text-gray-600">{count} activities</div>
