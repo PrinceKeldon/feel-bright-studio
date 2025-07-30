@@ -37,46 +37,49 @@ export const ActivitySystemStatus: React.FC = () => {
           }
 
           const activityDetails = activities?.map(activity => {
-            // Parse JSON fields safely
-            const materials = Array.isArray(activity.materials) ? activity.materials : [];
-            const steps = Array.isArray(activity.steps) ? activity.steps : [];
+            // Parse JSON fields safely with proper type casting
+            const activityData = activity as any;
+            const materials = Array.isArray(activityData.materials) ? activityData.materials : [];
+            const steps = Array.isArray(activityData.steps) ? activityData.steps : [];
             
-            // Check for material alternatives field
-            let materialAlternatives = [];
+            // Check for material alternatives field with safe access
+            let materialAlternatives: any[] = [];
             try {
-              if (activity.material_alternatives) {
-                const alternatives = typeof activity.material_alternatives === 'string' 
-                  ? JSON.parse(activity.material_alternatives)
-                  : activity.material_alternatives;
+              if (activityData.material_alternatives) {
+                const alternatives = typeof activityData.material_alternatives === 'string' 
+                  ? JSON.parse(activityData.material_alternatives)
+                  : activityData.material_alternatives;
                 materialAlternatives = Array.isArray(alternatives) ? alternatives : [];
               }
             } catch (e) {
               console.warn('Error parsing material alternatives:', e);
             }
 
-            // Check for supportive messages field
-            let supportiveMessages = {};
+            // Check for supportive messages field with safe access
+            let supportiveMessages: any = {};
             try {
-              if (activity.supportive_messages) {
-                supportiveMessages = typeof activity.supportive_messages === 'string'
-                  ? JSON.parse(activity.supportive_messages)
-                  : activity.supportive_messages;
+              if (activityData.supportive_messages) {
+                supportiveMessages = typeof activityData.supportive_messages === 'string'
+                  ? JSON.parse(activityData.supportive_messages)
+                  : activityData.supportive_messages;
               }
             } catch (e) {
               console.warn('Error parsing supportive messages:', e);
             }
             
             return {
-              title: activity.title,
+              title: activityData.title,
               materialsCount: materials.length,
               stepsCount: steps.length,
               hasAlternatives: materialAlternatives.length > 0,
-              hasRichMessages: supportiveMessages && typeof supportiveMessages === 'object' && 
-                               supportiveMessages.encouragement && supportiveMessages.encouragement.length > 50,
-              hasEmotionalGoal: Boolean(activity.emotional_goal),
-              ageRange: `${activity.age_min}-${activity.age_max}`,
-              difficulty: activity.difficulty_level,
-              duration: activity.duration_minutes
+              hasRichMessages: supportiveMessages && 
+                               typeof supportiveMessages === 'object' && 
+                               supportiveMessages.encouragement && 
+                               supportiveMessages.encouragement.length > 50,
+              hasEmotionalGoal: Boolean(activityData.emotional_goal),
+              ageRange: `${activityData.age_min}-${activityData.age_max}`,
+              difficulty: activityData.difficulty_level,
+              duration: activityData.duration_minutes
             };
           }) || [];
 

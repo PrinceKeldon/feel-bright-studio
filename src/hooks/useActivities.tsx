@@ -6,9 +6,10 @@ import { useToast } from '@/components/ui/use-toast';
 export interface MaterialAlternative {
   original: string;
   alternatives: string[];
+  difficulty: 'easy' | 'medium' | 'hard';
 }
 
-// Updated to match actual database schema with Json types
+// Extended database activity type to include the new fields
 export interface DatabaseActivity {
   id: string;
   title: string;
@@ -18,16 +19,16 @@ export interface DatabaseActivity {
   age_max: number;
   difficulty_level: number;
   duration_minutes: number;
-  materials: any; // Json type from database
-  steps: any; // Json type from database
-  categories: any; // Json type from database
-  tags: any; // Json type from database
+  materials: any;
+  steps: any;
+  categories: any;
+  tags: any;
   indoor: boolean;
   outdoor: boolean;
-  material_alternatives?: any; // Json type from database
+  material_alternatives?: any;
   emotional_goal?: string;
   image?: string;
-  supportive_messages?: any; // Json type from database
+  supportive_messages?: any;
   created_at: string;
   updated_at: string;
   sub_mood?: string;
@@ -69,7 +70,7 @@ export const transformDatabaseActivity = (dbActivity: DatabaseActivity): Activit
   else if (Array.isArray(dbActivity.categories) && dbActivity.categories.some((cat: string) => cat.toLowerCase().includes('physical'))) category = 'physical';
   else if (Array.isArray(dbActivity.categories) && dbActivity.categories.some((cat: string) => cat.toLowerCase().includes('mindful'))) category = 'mindful';
 
-  // Safely parse JSON fields with fallbacks - handle both JSON strings and arrays
+  // Safely parse JSON fields with fallbacks
   const parseJsonField = (field: any): any[] => {
     if (Array.isArray(field)) return field;
     if (typeof field === 'string') {
@@ -87,7 +88,7 @@ export const transformDatabaseActivity = (dbActivity: DatabaseActivity): Activit
   const steps = parseJsonField(dbActivity.steps);
   const tags = parseJsonField(dbActivity.tags);
   
-  // Handle material alternatives with proper parsing
+  // Handle material alternatives with proper parsing and difficulty assignment
   let materialAlternatives: MaterialAlternative[] = [];
   if (dbActivity.material_alternatives) {
     const parsed = typeof dbActivity.material_alternatives === 'string' 
@@ -97,7 +98,8 @@ export const transformDatabaseActivity = (dbActivity: DatabaseActivity): Activit
     if (Array.isArray(parsed)) {
       materialAlternatives = parsed.map((alt: any) => ({
         original: alt.original || '',
-        alternatives: Array.isArray(alt.alternatives) ? alt.alternatives : []
+        alternatives: Array.isArray(alt.alternatives) ? alt.alternatives : [],
+        difficulty: alt.difficulty || difficulty // Use activity difficulty as fallback
       }));
     }
   }
@@ -171,7 +173,7 @@ export const useActivities = () => {
       
       if (data && data.length > 0) {
         console.log('Activities loaded successfully');
-        setActivities(data);
+        setActivities(data as DatabaseActivity[]);
         setError(null);
       } else {
         console.warn('No activities found in database');
@@ -240,7 +242,7 @@ export const useActivitiesByMood = (mood: string, childAge?: number) => {
         console.log(`Found ${activities?.length || 0} activities for mood ${mood}`);
         
         if (activities && activities.length > 0) {
-          const transformedActivities = activities.map(transformDatabaseActivity);
+          const transformedActivities = activities.map((activity) => transformDatabaseActivity(activity as DatabaseActivity));
           console.log('Comprehensive activities loaded:', transformedActivities.length);
           setData(transformedActivities);
         } else {
