@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -28,9 +29,10 @@ const ChildProfileManager = () => {
   const handleCreateProfile = async () => {
     if (formData.name && formData.age && formData.avatar) {
       if (!canCreateChildProfile(profiles.length)) {
+        const maxProfiles = subscriptionLimits.maxChildProfiles === -1 ? 'unlimited' : subscriptionLimits.maxChildProfiles;
         toast({
           title: "Profile limit reached",
-          description: `Your current plan allows up to ${subscriptionLimits.maxChildProfiles} child profile${subscriptionLimits.maxChildProfiles === 1 ? '' : 's'}. Please upgrade to add more.`,
+          description: `Your current plan allows up to ${maxProfiles} child profile${subscriptionLimits.maxChildProfiles === 1 ? '' : 's'}. Please upgrade to add more.`,
           variant: "destructive",
         });
         return;
@@ -102,9 +104,10 @@ const ChildProfileManager = () => {
 
   const openCreateDialog = () => {
     if (!canCreateChildProfile(profiles.length)) {
+      const maxProfiles = subscriptionLimits.maxChildProfiles === -1 ? 'unlimited' : subscriptionLimits.maxChildProfiles;
       toast({
         title: "Profile limit reached",
-        description: `Your current plan allows up to ${subscriptionLimits.maxChildProfiles} child profile${subscriptionLimits.maxChildProfiles === 1 ? '' : 's'}. Please upgrade to add more.`,
+        description: `Your current plan allows up to ${maxProfiles} child profile${subscriptionLimits.maxChildProfiles === 1 ? '' : 's'}. Please upgrade to add more.`,
         variant: "destructive",
       });
       return;
@@ -139,6 +142,7 @@ const ChildProfileManager = () => {
 
   const canAddMore = canCreateChildProfile(profiles.length);
   const tierName = subscription?.tier === 'wonder' ? 'Wonder' : subscription?.tier === 'wonder_plus' ? 'Wonder+' : 'Free';
+  const isUnlimited = subscriptionLimits.maxChildProfiles === -1;
 
   return (
     <div className="space-y-6">
@@ -162,13 +166,15 @@ const ChildProfileManager = () => {
             <p className="font-poppins text-gray-600">
               {profiles.length === 0 
                 ? "Create your first child profile to get started with personalized activities"
-                : `Managing ${profiles.length} of ${subscriptionLimits.maxChildProfiles} child profile${subscriptionLimits.maxChildProfiles !== 1 ? 's' : ''}`
+                : isUnlimited 
+                  ? `Managing ${profiles.length} child profile${profiles.length !== 1 ? 's' : ''} (unlimited)`
+                  : `Managing ${profiles.length} of ${subscriptionLimits.maxChildProfiles} child profile${subscriptionLimits.maxChildProfiles !== 1 ? 's' : ''}`
               }
             </p>
             {subscription?.tier === 'free' && profiles.length > 0 && (
               <p className="font-poppins text-sm text-coral-warm flex items-center gap-1">
                 <Lock className="w-3 h-3" />
-                Upgrade to Wonder to manage up to 5 child profiles
+                Upgrade to Wonder to manage up to 5 child profiles, or Wonder+ for unlimited profiles
               </p>
             )}
           </div>
@@ -271,7 +277,7 @@ const ChildProfileManager = () => {
               <>
                 <div className="flex items-start gap-2">
                   <Lock className="w-4 h-4 text-coral-warm mt-0.5" />
-                  <span>Upgrade to manage up to 5 child profiles</span>
+                  <span>Upgrade to Wonder to manage up to 5 child profiles</span>
                 </div>
                 <div className="flex items-start gap-2">
                   <Lock className="w-4 h-4 text-coral-warm mt-0.5" />
@@ -308,13 +314,22 @@ const ChildProfileManager = () => {
             )}
           </div>
           {subscription?.tier === 'free' && (
-            <Button 
-              onClick={() => navigate('/pricing')}
-              className="mt-4 bg-coral-warm hover:bg-coral-warm/90 text-white font-baloo"
-            >
-              <Crown className="w-4 h-4 mr-2" />
-              Upgrade to Wonder - $4.99/month
-            </Button>
+            <div className="flex gap-3 mt-4">
+              <Button 
+                onClick={() => navigate('/pricing')}
+                className="bg-coral-warm hover:bg-coral-warm/90 text-white font-baloo"
+              >
+                <Crown className="w-4 h-4 mr-2" />
+                Wonder - $4.99/month
+              </Button>
+              <Button 
+                onClick={() => navigate('/pricing')}
+                className="bg-sky-blue hover:bg-sky-blue/90 text-white font-baloo"
+              >
+                <Crown className="w-4 h-4 mr-2" />
+                Wonder+ - $9.99/month
+              </Button>
+            </div>
           )}
         </div>
       )}

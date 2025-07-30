@@ -13,6 +13,9 @@ export interface UserSubscription {
   status: string;
   current_period_start?: string;
   current_period_end?: string;
+  is_trial: boolean;
+  trial_start?: string;
+  trial_end?: string;
   created_at: string;
   updated_at: string;
 }
@@ -59,7 +62,7 @@ export const useSubscription = () => {
         };
       case 'wonder_plus':
         return {
-          maxChildProfiles: 250,
+          maxChildProfiles: -1, // unlimited
           maxDailyPrompts: -1, // unlimited
           hasUnlimitedPrompts: true,
           hasAdvancedAnalytics: true,
@@ -136,6 +139,8 @@ export const useSubscription = () => {
   const canCreateChildProfile = (currentCount: number): boolean => {
     if (!subscription) return false;
     const limits = getSubscriptionLimits(subscription.tier);
+    // If unlimited (-1), always allow
+    if (limits.maxChildProfiles === -1) return true;
     return currentCount < limits.maxChildProfiles;
   };
 
@@ -157,6 +162,26 @@ export const useSubscription = () => {
     if (!todaysUsage) return limits.maxDailyPrompts;
     
     return Math.max(0, limits.maxDailyPrompts - todaysUsage.prompts_used);
+  };
+
+  const isTrialActive = (): boolean => {
+    if (!subscription || !subscription.is_trial) return false;
+    if (!subscription.trial_end) return false;
+    
+    const trialEnd = new Date(subscription.trial_end);
+    const now = new Date();
+    return trialEnd > now;
+  };
+
+  const getTrialDaysRemaining = (): number => {
+    if (!subscription || !subscription.trial_end) return 0;
+    
+    const trialEnd = new Date(subscription.trial_end);
+    const now = new Date();
+    const diffTime = trialEnd.getTime() - now.getTime();
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    
+    return Math.max(0, diffDays);
   };
 
   const incrementPromptUsage = async (): Promise<boolean> => {
@@ -219,6 +244,8 @@ export const useSubscription = () => {
     getRemainingPrompts,
     incrementPromptUsage,
     incrementMoodLogUsage,
+    isTrialActive,
+    getTrialDaysRemaining,
     refetch: fetchSubscription,
   };
 };

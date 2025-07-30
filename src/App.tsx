@@ -13,6 +13,7 @@ import Dashboard from "./pages/Dashboard";
 import ChildAnalytics from "./pages/ChildAnalytics";
 import Auth from "./pages/Auth";
 import Resources from "./pages/Resources";
+import Pricing from "./pages/Pricing";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -34,6 +35,7 @@ const App = () => (
             <Route path="/child/:childId" element={<Navigate to="/dashboard" replace />} />
             <Route path="/auth" element={<Auth />} />
             <Route path="/resources" element={<Resources />} />
+            <Route path="/pricing" element={<Pricing />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </BrowserRouter>
