@@ -1,13 +1,20 @@
+
 import { useState, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Heart, Clock, Users, Share2, Lightbulb, ChevronDown, ChevronUp } from "lucide-react";
-import { toast } from "sonner";
+import { ArrowLeft, Heart, Shuffle, CheckCircle, Star, Clock, Users } from "lucide-react";
+import { useToast } from "@/components/ui/use-toast";
+import FloatingElements from "@/components/FloatingElements";
+import Navigation from "@/components/Navigation";
 import MascotWizard from "@/components/MascotWizard";
+import BreadcrumbNav from "@/components/ui/breadcrumb-nav";
 import { useActivitiesByMood } from "@/hooks/useActivities";
 import { useFavorites } from "@/hooks/useFavorites";
+import { useActivityHistory } from "@/hooks/useActivityHistory";
+import { useMoodLogs } from "@/hooks/useMoodLogs";
+import { useChildProfiles } from "@/hooks/useChildProfiles";
 import { useAuth } from "@/hooks/useAuth";
 
 interface ActivityPrompt {
@@ -29,113 +36,148 @@ interface ActivityPrompt {
 const ActivityGenerator = () => {
   const location = useLocation();
   const navigate = useNavigate();
+  const { toast } = useToast();
   const { user } = useAuth();
+  const { profiles } = useChildProfiles();
   
-  const searchParams = new URLSearchParams(location.search);
-  const mood = searchParams.get('mood') || 'happy';
-  const selectedAge = searchParams.get('age') as '5-7' | '8-10' | '5-10' || undefined;
+  const mood = location.state?.mood || 'happy';
+  const selectedAge = location.state?.selectedAge;
+  const subMood = location.state?.subMood;
   
   const [currentActivity, setCurrentActivity] = useState<ActivityPrompt | null>(null);
-  const [showAllSteps, setShowAllSteps] = useState(false);
+  const [userRole] = useState<'child' | 'caregiver' | null>(user ? 'caregiver' : 'child');
+  const [isAuthenticated] = useState(!!user);
   const [showAlternatives, setShowAlternatives] = useState(false);
+  const [isCompleted, setIsCompleted] = useState(false);
+  const [activityRating, setActivityRating] = useState<number>(0);
+  const [notes, setNotes] = useState("");
+  
+  // Use the first child profile as default, or null if no profiles
+  const defaultChildProfile = profiles.length > 0 ? profiles[0] : null;
+  const childProfileId = defaultChildProfile?.id || "";
   
   const { data: activities = [], isLoading } = useActivitiesByMood(mood);
-  const { favorites, addToFavorites, removeFromFavorites, isFavorite } = useFavorites();
+  const { addToFavorites, removeFromFavorites, isFavorite } = useFavorites(childProfileId);
+  const { completeActivity } = useActivityHistory(childProfileId);
+  const { createMoodLog } = useMoodLogs(childProfileId);
 
   useEffect(() => {
     if (activities.length > 0 && !currentActivity) {
-      // Filter activities by age if specified
-      const filteredActivities = selectedAge 
-        ? activities.filter(activity => 
-            activity.ageRange === selectedAge || activity.ageRange === '5-10'
-          )
-        : activities;
-      
-      if (filteredActivities.length > 0) {
-        const randomIndex = Math.floor(Math.random() * filteredActivities.length);
-        setCurrentActivity(filteredActivities[randomIndex]);
-      }
+      const randomActivity = activities[Math.floor(Math.random() * activities.length)];
+      setCurrentActivity(randomActivity);
     }
-  }, [activities, selectedAge, currentActivity]);
+  }, [activities, currentActivity]);
+
+  // Log mood when component mounts (if user is authenticated and has child profiles)
+  useEffect(() => {
+    if (user && defaultChildProfile && mood) {
+      createMoodLog({
+        child_profile_id: defaultChildProfile.id,
+        mood: mood,
+        sub_mood: subMood,
+        intensity: 3, // Default intensity
+        notes: `Started looking for ${mood} activities`
+      });
+    }
+  }, [user, defaultChildProfile, mood, subMood]);
 
   const generateNewActivity = () => {
-    if (activities.length === 0) return;
-    
-    const filteredActivities = selectedAge 
-      ? activities.filter(activity => 
-          activity.ageRange === selectedAge || activity.ageRange === '5-10'
-        )
-      : activities;
-    
-    if (filteredActivities.length === 0) return;
-    
-    const randomIndex = Math.floor(Math.random() * filteredActivities.length);
-    setCurrentActivity(filteredActivities[randomIndex]);
-    setShowAllSteps(false);
-    setShowAlternatives(false);
+    if (activities.length > 1) {
+      const otherActivities = activities.filter(activity => activity.id !== currentActivity?.id);
+      const randomActivity = otherActivities[Math.floor(Math.random() * otherActivities.length)];
+      setCurrentActivity(randomActivity);
+      setIsCompleted(false);
+      setActivityRating(0);
+      setNotes("");
+    }
   };
 
   const handleFavorite = async () => {
-    if (!currentActivity || !user) {
-      toast.error("Please log in to save favorites");
+    if (!currentActivity) return;
+    
+    if (!user || !defaultChildProfile) {
+      toast({
+        title: "Sign in required",
+        description: "Please sign in to save favorite activities.",
+        variant: "destructive",
+      });
       return;
     }
 
-    // For now, we'll use a default child profile ID. In a full implementation,
-    // this would come from the selected child profile in the app
-    const defaultChildProfileId = "default"; 
-
     try {
-      if (isFavorite(defaultChildProfileId, currentActivity.id)) {
-        await removeFromFavorites(defaultChildProfileId, currentActivity.id);
-        toast.success("Removed from favorites!");
+      if (isFavorite(defaultChildProfile.id, currentActivity.id)) {
+        await removeFromFavorites(defaultChildProfile.id, currentActivity.id);
       } else {
-        await addToFavorites(defaultChildProfileId, currentActivity.id);
-        toast.success("Added to favorites!");
+        await addToFavorites(defaultChildProfile.id, currentActivity.id);
       }
     } catch (error) {
-      toast.error("Something went wrong. Please try again.");
+      console.error('Error toggling favorite:', error);
     }
   };
 
-  const getDifficultyColor = (difficulty: string) => {
-    switch (difficulty) {
-      case 'easy': return 'bg-sage-green text-white';
-      case 'medium': return 'bg-sunshine-yellow text-gray-800';
-      case 'hard': return 'bg-coral-warm text-white';
-      default: return 'bg-gray-200 text-gray-800';
+  const handleCompleteActivity = async () => {
+    if (!currentActivity || !user || !defaultChildProfile) {
+      if (!user) {
+        toast({
+          title: "Sign in to track progress",
+          description: "Create an account to save your completed activities!",
+        });
+      }
+      setIsCompleted(true);
+      return;
+    }
+
+    try {
+      await completeActivity(
+        currentActivity.id,
+        defaultChildProfile.id,
+        currentActivity.title,
+        `${mood}${subMood ? ` - ${subMood}` : ''}`,
+        notes,
+        activityRating,
+        parseInt(currentActivity.estimatedTime)
+      );
+      
+      setIsCompleted(true);
+      toast({
+        title: "Amazing work! 🎉",
+        description: "You completed an activity and it's been added to your journey!",
+      });
+    } catch (error) {
+      console.error('Error completing activity:', error);
+      setIsCompleted(true); // Still mark as completed locally
     }
   };
 
-  const getCategoryIcon = (category: string) => {
-    switch (category) {
-      case 'creative': return '🎨';
-      case 'physical': return '🏃';
-      case 'mindful': return '🧘';
-      case 'outdoor': return '🌳';
-      case 'indoor': return '🏠';
-      default: return '⭐';
-    }
+  const breadcrumbItems = [
+    { label: "How are you feeling?", path: "/mood-selector" },
+    { label: `${mood} Activity`, path: "/activity" }
+  ];
+
+  const difficultyColors = {
+    easy: 'bg-green-100 text-green-800',
+    medium: 'bg-yellow-100 text-yellow-800',
+    hard: 'bg-red-100 text-red-800'
   };
 
-  const getMoodColor = (mood: string) => {
-    switch (mood) {
-      case 'sad': return 'from-blue-400 to-blue-600';
-      case 'angry': return 'from-red-400 to-red-600';
-      case 'scared': return 'from-purple-400 to-purple-600';
-      case 'excited': return 'from-yellow-400 to-yellow-600';
-      case 'happy': return 'from-green-400 to-green-600';
-      case 'bored': return 'from-gray-400 to-gray-600';
-      default: return 'from-sky-blue to-purple-400';
-    }
+  const moodEmojis = {
+    sad: '😢',
+    anxious: '😰',
+    excited: '🤩',
+    bored: '😐',
+    happy: '😊',
+    frustrated: '😤',
+    angry: '😠',
+    scared: '😨'
   };
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-lavender-soft via-mint-soft to-baby-blue flex items-center justify-center">
+      <div className="min-h-screen bg-gradient-to-br from-baby-blue via-lavender-soft to-mint-soft relative overflow-hidden flex items-center justify-center">
+        <FloatingElements />
         <div className="text-center">
-          <MascotWizard />
-          <p className="font-poppins text-gray-600 mt-4">Finding the perfect activity for you...</p>
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-sky-blue mx-auto mb-4"></div>
+          <p className="font-poppins text-gray-600">Finding the perfect activity for you...</p>
         </div>
       </div>
     );
@@ -143,198 +185,189 @@ const ActivityGenerator = () => {
 
   if (!currentActivity) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-lavender-soft via-mint-soft to-baby-blue flex items-center justify-center">
-        <Card className="bg-white/90 backdrop-blur-sm border-0 shadow-2xl p-8 text-center max-w-md">
-          <h2 className="font-baloo font-bold text-2xl text-gray-800 mb-4">
-            No activities found
-          </h2>
-          <p className="font-poppins text-gray-600 mb-6">
-            We couldn't find any activities for this mood right now. Let's try something else!
-          </p>
-          <Button
-            onClick={() => navigate('/mood-selector')}
-            className="bg-sky-blue hover:bg-sky-blue/90 text-white font-baloo"
-          >
-            Choose Different Mood
-          </Button>
-        </Card>
+      <div className="min-h-screen bg-gradient-to-br from-baby-blue via-lavender-soft to-mint-soft relative overflow-hidden">
+        <FloatingElements />
+        <Navigation userRole={userRole} isAuthenticated={isAuthenticated} />
+        
+        <main className="relative z-10 px-6 py-8">
+          <div className="max-w-3xl mx-auto text-center">
+            <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-lg p-8">
+              <h2 className="text-2xl font-baloo font-bold text-gray-800 mb-4">
+                No activities found for "{mood}" mood
+              </h2>
+              <p className="font-poppins text-gray-600 mb-6">
+                Let's try a different mood or check back later!
+              </p>
+              <Button onClick={() => navigate("/mood-selector")} className="bg-sky-blue hover:bg-sky-blue/90">
+                Choose Different Mood
+              </Button>
+            </Card>
+          </div>
+        </main>
       </div>
     );
   }
 
   return (
-    <div className={`min-h-screen bg-gradient-to-br ${getMoodColor(mood)} p-4 md:p-8`}>
-      <div className="max-w-4xl mx-auto">
-        {/* Header */}
-        <div className="flex items-center justify-between mb-8">
-          <Button
-            onClick={() => navigate(-1)}
-            variant="ghost"
-            className="text-white hover:bg-white/20 font-poppins"
-          >
-            <ArrowLeft className="w-4 h-4 mr-2" />
-            Back
-          </Button>
+    <div className="min-h-screen bg-gradient-to-br from-baby-blue via-lavender-soft to-mint-soft relative overflow-hidden">
+      <FloatingElements />
+      
+      <Navigation userRole={userRole} isAuthenticated={isAuthenticated} />
+
+      <main className="relative z-10 px-6 py-8">
+        <div className="max-w-4xl mx-auto">
+          <BreadcrumbNav items={breadcrumbItems} />
           
-          <MascotWizard />
-          
-          <div className="flex gap-2">
-            <Button
-              onClick={handleFavorite}
-              variant="ghost"
-              className={`text-white hover:bg-white/20 ${
-                user && isFavorite("default", currentActivity.id) ? 'text-red-300' : ''
-              }`}
-              disabled={!user}
-            >
-              <Heart 
-                className={`w-4 h-4 ${
-                  user && isFavorite("default", currentActivity.id) ? 'fill-current' : ''
-                }`} 
-              />
-            </Button>
-            <Button
-              onClick={() => {
-                if (navigator.share) {
-                  navigator.share({
-                    title: currentActivity.title,
-                    text: currentActivity.description,
-                    url: window.location.href,
-                  });
-                } else {
-                  navigator.clipboard.writeText(window.location.href);
-                  toast.success("Link copied to clipboard!");
-                }
-              }}
-              variant="ghost"
-              className="text-white hover:bg-white/20"
-            >
-              <Share2 className="w-4 h-4" />
-            </Button>
+          {/* Header */}
+          <div className="text-center mb-8">
+            <div className="flex items-center justify-center gap-3 mb-4">
+              <span className="text-4xl">{moodEmojis[mood as keyof typeof moodEmojis]}</span>
+              <h1 className="text-3xl font-baloo font-bold text-gray-800 capitalize">
+                Perfect for when you're feeling {mood}
+              </h1>
+            </div>
+            {subMood && (
+              <p className="font-poppins text-gray-600 text-lg">
+                Especially when you're {subMood}
+              </p>
+            )}
           </div>
-        </div>
 
-        {/* Activity Card */}
-        <Card className="bg-white/95 backdrop-blur-sm border-0 shadow-2xl overflow-hidden">
-          <div className="p-8">
-            {/* Header */}
-            <div className="flex justify-between items-start mb-6">
-              <div className="flex-1">
-                <h1 className="font-baloo font-bold text-3xl text-gray-800 mb-3">
-                  {currentActivity.title}
-                </h1>
-                <p className="font-poppins text-gray-600 text-lg mb-4">
-                  {currentActivity.description}
-                </p>
-              </div>
-              <div className="text-4xl ml-4">
-                {getCategoryIcon(currentActivity.category)}
-              </div>
-            </div>
-
-            {/* Badges */}
-            <div className="flex flex-wrap gap-3 mb-8">
-              <Badge className={getDifficultyColor(currentActivity.difficulty)}>
-                {currentActivity.difficulty}
-              </Badge>
-              <Badge variant="outline" className="bg-baby-blue/20">
-                <Clock className="w-3 h-3 mr-1" />
-                {currentActivity.estimatedTime}
-              </Badge>
-              <Badge variant="outline" className="bg-lavender-soft/20">
-                <Users className="w-3 h-3 mr-1" />
-                Ages {currentActivity.ageRange}
-              </Badge>
-            </div>
-
-            {/* Materials */}
-            <div className="mb-8">
-              <h3 className="font-baloo font-semibold text-xl text-gray-800 mb-4">
-                What you'll need:
-              </h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                {currentActivity.materials.map((material, index) => (
-                  <div key={index} className="flex items-center gap-3 p-3 bg-mint-soft/30 rounded-lg">
-                    <div className="w-2 h-2 bg-sky-blue rounded-full flex-shrink-0" />
-                    <span className="font-poppins text-gray-700">{material}</span>
+          {/* Activity Card */}
+          <Card className="bg-white/90 backdrop-blur-sm border-0 shadow-xl mb-8 overflow-hidden">
+            {/* Activity Header */}
+            <div className="bg-gradient-to-r from-sky-blue to-lavender-soft p-6 text-white relative">
+              <div className="flex justify-between items-start">
+                <div className="flex-1">
+                  <h2 className="text-2xl font-baloo font-bold mb-2">{currentActivity.title}</h2>
+                  <p className="font-poppins text-white/90 mb-4">{currentActivity.description}</p>
+                  
+                  <div className="flex flex-wrap gap-2">
+                    <Badge className={`${difficultyColors[currentActivity.difficulty]} border-0`}>
+                      {currentActivity.difficulty}
+                    </Badge>
+                    <Badge className="bg-white/20 text-white border-white/30">
+                      <Clock className="w-3 h-3 mr-1" />
+                      {currentActivity.estimatedTime}
+                    </Badge>
+                    <Badge className="bg-white/20 text-white border-white/30">
+                      <Users className="w-3 h-3 mr-1" />
+                      Ages {currentActivity.ageRange}
+                    </Badge>
                   </div>
-                ))}
+                </div>
+                
+                <div className="flex gap-2">
+                  <Button
+                    onClick={handleFavorite}
+                    variant="ghost"
+                    className={`text-white hover:bg-white/20 ${
+                      user && defaultChildProfile && isFavorite(defaultChildProfile.id, currentActivity.id) ? 'text-red-300' : ''
+                    }`}
+                    disabled={!user || !defaultChildProfile}
+                  >
+                    <Heart 
+                      className={`w-4 h-4 ${
+                        user && defaultChildProfile && isFavorite(defaultChildProfile.id, currentActivity.id) ? 'fill-current' : ''
+                      }`} 
+                    />
+                  </Button>
+                  
+                  <Button
+                    onClick={generateNewActivity}
+                    variant="ghost"
+                    className="text-white hover:bg-white/20"
+                    disabled={activities.length <= 1}
+                  >
+                    <Shuffle className="w-4 h-4" />
+                  </Button>
+                </div>
+              </div>
+            </div>
+
+            {/* Activity Content */}
+            <div className="p-6">
+              {/* Materials */}
+              <div className="mb-6">
+                <h3 className="font-baloo font-semibold text-lg mb-3 text-gray-800">What you'll need:</h3>
+                <div className="flex flex-wrap gap-2">
+                  {currentActivity.materials.map((material, index) => (
+                    <Badge key={index} variant="outline" className="bg-sage-green/10 text-sage-green border-sage-green/30">
+                      {material}
+                    </Badge>
+                  ))}
+                </div>
               </div>
 
-              {currentActivity.materialAlternatives.length > 0 && (
-                <div className="mt-4">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setShowAlternatives(!showAlternatives)}
-                    className="font-poppins text-sky-blue hover:text-sky-blue/80"
-                  >
-                    <Lightbulb className="w-4 h-4 mr-1" />
-                    Material alternatives
-                    {showAlternatives ? <ChevronUp className="w-4 h-4 ml-1" /> : <ChevronDown className="w-4 h-4 ml-1" />}
-                  </Button>
+              {/* Steps */}
+              <div className="mb-6">
+                <h3 className="font-baloo font-semibold text-lg mb-4 text-gray-800">Let's do this together!</h3>
+                <div className="space-y-3">
+                  {currentActivity.steps.map((step, index) => (
+                    <div key={index} className="flex gap-3">
+                      <div className="w-6 h-6 bg-sky-blue text-white rounded-full flex items-center justify-center text-sm font-poppins font-semibold flex-shrink-0 mt-0.5">
+                        {index + 1}
+                      </div>
+                      <p className="font-poppins text-gray-700 flex-1">{step}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Emotional Goal */}
+              <div className="bg-gradient-to-r from-mint-soft to-sage-green/20 p-4 rounded-lg mb-6">
+                <h4 className="font-baloo font-semibold text-gray-800 mb-2">Why this helps:</h4>
+                <p className="font-poppins text-gray-700">{currentActivity.emotionalGoal}</p>
+              </div>
+
+              {/* Completion Section */}
+              {!isCompleted ? (
+                <div className="border-t pt-6">
+                  <div className="text-center">
+                    <Button
+                      onClick={handleCompleteActivity}
+                      size="lg"
+                      className="bg-gradient-to-r from-sage-green to-mint-soft hover:from-sage-green/90 hover:to-mint-soft/90 text-white font-baloo text-xl px-8 py-4 rounded-full"
+                    >
+                      <CheckCircle className="w-5 h-5 mr-2" />
+                      I Did It! Mark as Complete
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <div className="border-t pt-6 text-center">
+                  <div className="bg-gradient-to-r from-sage-green/20 to-mint-soft/20 p-6 rounded-lg mb-6">
+                    <CheckCircle className="w-12 h-12 text-sage-green mx-auto mb-3" />
+                    <h3 className="font-baloo font-bold text-xl text-gray-800 mb-2">Awesome work! 🎉</h3>
+                    <p className="font-poppins text-gray-600">You completed this activity! How are you feeling now?</p>
+                  </div>
+                  
+                  <div className="flex gap-4 justify-center">
+                    <Button
+                      onClick={generateNewActivity}
+                      className="bg-sky-blue hover:bg-sky-blue/90 text-white font-baloo"
+                    >
+                      Try Another Activity
+                    </Button>
+                    <Button
+                      onClick={() => navigate("/mood-selector")}
+                      variant="outline"
+                      className="font-baloo"
+                    >
+                      Check My Mood Again
+                    </Button>
+                  </div>
                 </div>
               )}
             </div>
+          </Card>
 
-            {/* Steps */}
-            <div className="mb-8">
-              <h3 className="font-baloo font-semibold text-xl text-gray-800 mb-4">
-                Let's get started:
-              </h3>
-              <div className="space-y-4">
-                {currentActivity.steps.slice(0, showAllSteps ? currentActivity.steps.length : 3).map((step, index) => (
-                  <div key={index} className="flex gap-4 p-4 bg-gray-50 rounded-lg">
-                    <span className="flex-shrink-0 w-8 h-8 bg-sky-blue text-white rounded-full flex items-center justify-center font-baloo font-semibold">
-                      {index + 1}
-                    </span>
-                    <p className="font-poppins text-gray-700 leading-relaxed">{step}</p>
-                  </div>
-                ))}
-              </div>
-              
-              {currentActivity.steps.length > 3 && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setShowAllSteps(!showAllSteps)}
-                  className="font-poppins text-sky-blue hover:text-sky-blue/80 mt-4"
-                >
-                  {showAllSteps ? 'Show less' : `Show ${currentActivity.steps.length - 3} more steps`}
-                  {showAllSteps ? <ChevronUp className="w-4 h-4 ml-1" /> : <ChevronDown className="w-4 h-4 ml-1" />}
-                </Button>
-              )}
-            </div>
-
-            {/* Emotional Goal */}
-            <div className="bg-coral-warm/10 border border-coral-warm/20 rounded-lg p-6 mb-8">
-              <h3 className="font-baloo font-semibold text-gray-800 mb-2">
-                Why this helps:
-              </h3>
-              <p className="font-poppins text-gray-700 leading-relaxed">
-                {currentActivity.emotionalGoal}
-              </p>
-            </div>
-
-            {/* Action Buttons */}
-            <div className="flex flex-col sm:flex-row gap-4">
-              <Button 
-                onClick={generateNewActivity}
-                className="flex-1 bg-sky-blue hover:bg-sky-blue/90 text-white font-baloo text-lg py-6"
-              >
-                Try Another Activity
-              </Button>
-              <Button 
-                onClick={() => navigate('/mood-selector')}
-                variant="outline"
-                className="flex-1 border-sky-blue text-sky-blue hover:bg-sky-blue/10 font-baloo text-lg py-6"
-              >
-                Change Mood
-              </Button>
-            </div>
+          {/* Mascot */}
+          <div className="text-center">
+            <MascotWizard />
           </div>
-        </Card>
-      </div>
+        </div>
+      </main>
     </div>
   );
 };

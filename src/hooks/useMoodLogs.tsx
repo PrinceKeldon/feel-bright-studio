@@ -72,6 +72,11 @@ export const useMoodLogs = (childProfileId?: string) => {
       setMoodLogs(prev => [data, ...prev]);
       console.log('Mood log created:', data);
 
+      toast({
+        title: "Mood logged successfully!",
+        description: "Your mood has been saved to help track your emotional journey.",
+      });
+
       return { data, error: null };
     } catch (error: any) {
       console.error('Error creating mood log:', error);
@@ -84,10 +89,43 @@ export const useMoodLogs = (childProfileId?: string) => {
     }
   };
 
+  const updateMoodLog = async (id: string, updates: Partial<MoodLog>) => {
+    try {
+      const { data, error } = await supabase
+        .from('mood_logs')
+        .update(updates)
+        .eq('id', id)
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      setMoodLogs(prev => prev.map(log => 
+        log.id === id ? { ...log, ...data } : log
+      ));
+
+      toast({
+        title: "Mood log updated",
+        description: "Your mood entry has been updated successfully.",
+      });
+
+      return { data, error: null };
+    } catch (error: any) {
+      console.error('Error updating mood log:', error);
+      toast({
+        title: "Error updating mood log",
+        description: error.message,
+        variant: "destructive",
+      });
+      return { data: null, error };
+    }
+  };
+
   return {
     moodLogs,
     loading,
     createMoodLog,
+    updateMoodLog,
     refetch: fetchMoodLogs,
   };
 };

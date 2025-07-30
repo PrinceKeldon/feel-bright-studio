@@ -75,9 +75,19 @@ export const useActivityHistory = (childProfileId?: string) => {
       setHistory(prev => [data, ...prev]);
       console.log('Activity history created:', data);
 
+      toast({
+        title: "Activity completed!",
+        description: "Great job! Your activity has been added to your journey.",
+      });
+
       return { data, error: null };
     } catch (error: any) {
       console.error('Error creating activity history:', error);
+      toast({
+        title: "Error saving activity",
+        description: error.message,
+        variant: "destructive",
+      });
       return { data: null, error };
     }
   };
@@ -97,11 +107,36 @@ export const useActivityHistory = (childProfileId?: string) => {
         item.id === id ? { ...item, ...data } : item
       ));
 
+      toast({
+        title: "Activity updated",
+        description: "Your activity entry has been updated successfully.",
+      });
+
       return { data, error: null };
     } catch (error: any) {
       console.error('Error updating activity history:', error);
+      toast({
+        title: "Error updating activity",
+        description: error.message,
+        variant: "destructive",
+      });
       return { data: null, error };
     }
+  };
+
+  const completeActivity = async (activityId: string, childProfileId: string, activityTitle: string, moodContext?: string, notes?: string, rating?: number, durationMinutes?: number) => {
+    const historyData = {
+      child_profile_id: childProfileId,
+      activity_id: activityId,
+      activity_title: activityTitle,
+      mood_context: moodContext,
+      completed: true,
+      duration_minutes: durationMinutes,
+      rating: rating,
+      notes: notes
+    };
+
+    return await createHistoryEntry(historyData);
   };
 
   return {
@@ -109,6 +144,7 @@ export const useActivityHistory = (childProfileId?: string) => {
     loading,
     createHistoryEntry,
     updateHistoryEntry,
+    completeActivity,
     refetch: fetchHistory,
   };
 };

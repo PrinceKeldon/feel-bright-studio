@@ -71,7 +71,7 @@ export const useFavorites = (childProfileId?: string) => {
 
       setFavorites(prev => [data, ...prev]);
       toast({
-        title: "Added to favorites!",
+        title: "Added to favorites! ⭐",
         description: "This activity has been saved to favorites.",
       });
 
@@ -82,6 +82,12 @@ export const useFavorites = (childProfileId?: string) => {
         toast({
           title: "Already in favorites",
           description: "This activity is already in your favorites.",
+          variant: "destructive",
+        });
+      } else {
+        toast({
+          title: "Error adding to favorites",
+          description: error.message,
           variant: "destructive",
         });
       }
@@ -111,6 +117,11 @@ export const useFavorites = (childProfileId?: string) => {
       return { error: null };
     } catch (error: any) {
       console.error('Error removing from favorites:', error);
+      toast({
+        title: "Error removing from favorites",
+        description: error.message,
+        variant: "destructive",
+      });
       return { error };
     }
   };
@@ -121,12 +132,38 @@ export const useFavorites = (childProfileId?: string) => {
     );
   };
 
+  const getFavoriteActivities = async (childProfileId: string) => {
+    try {
+      const { data, error } = await supabase
+        .from('favorites')
+        .select(`
+          *,
+          activities (
+            id,
+            title,
+            description,
+            mood,
+            difficulty_level,
+            duration_minutes
+          )
+        `)
+        .eq('child_profile_id', childProfileId);
+
+      if (error) throw error;
+      return { data, error: null };
+    } catch (error: any) {
+      console.error('Error fetching favorite activities:', error);
+      return { data: null, error };
+    }
+  };
+
   return {
     favorites,
     loading,
     addToFavorites,
     removeFromFavorites,
     isFavorite,
+    getFavoriteActivities,
     refetch: fetchFavorites,
   };
 };
