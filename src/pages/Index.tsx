@@ -1,7 +1,9 @@
+
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { Sparkles, Heart, Users, BookOpen, Star, Shield, LogIn, Crown, Zap, Clock } from "lucide-react";
 import MascotWizard from "@/components/MascotWizard";
 import FloatingElements from "@/components/FloatingElements";
