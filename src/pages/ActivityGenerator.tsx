@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -66,7 +65,8 @@ const ActivityGenerator = () => {
     generateNewActivity,
     canGenerateNew,
     availableCount,
-    activityScore
+    activityScore,
+    scoredActivities
   } = useIntelligentActivitySelection(activities, {
     mood,
     subMoods,
@@ -97,11 +97,16 @@ const ActivityGenerator = () => {
       setIsCompleted(false);
       setActivityRating(0);
       setNotes("");
-      console.log('Generated new activity:', currentActivity?.title);
+      console.log('Generated new activity with enhanced sub-mood matching:', {
+        activity: currentActivity?.title,
+        subMoods: subMoods,
+        score: activityScore,
+        availableCount: availableCount
+      });
     } else {
       toast({
         title: "No more activities available",
-        description: "You've seen all the activities for this mood. Try a different mood or check back later!",
+        description: `You've seen all ${availableCount} activities for this mood and sub-mood combination. Try a different mood or check back later!`,
       });
     }
   };
@@ -230,7 +235,7 @@ const ActivityGenerator = () => {
         <div className="max-w-4xl mx-auto">
           <BreadcrumbNav items={breadcrumbItems} />
           
-          {/* Enhanced Header with Sub-mood Context */}
+          {/* Enhanced Header with Sub-mood Context and Activity Variety Info */}
           <div className="text-center mb-8">
             <div className="flex items-center justify-center gap-3 mb-4">
               <span className="text-4xl">{moodEmojis[mood as keyof typeof moodEmojis] || '😊'}</span>
@@ -239,18 +244,31 @@ const ActivityGenerator = () => {
               </h1>
             </div>
             {subMoods.length > 0 && (
-              <p className="font-poppins text-gray-600 text-lg mb-2">
-                Especially when you're {subMoods.join(' and ')}
-              </p>
+              <div className="mb-4">
+                <p className="font-poppins text-gray-600 text-lg mb-2">
+                  Especially when you're {subMoods.join(' and ')}
+                </p>
+                {currentActivity && activityScore > 0 && (
+                  <div className="inline-flex items-center gap-2 bg-white/60 backdrop-blur-sm rounded-full px-4 py-2">
+                    <span className="text-sm font-poppins text-gray-700">
+                      ✨ Matched to your feelings (Score: {activityScore})
+                    </span>
+                  </div>
+                )}
+              </div>
             )}
             {availableCount > 1 && (
-              <p className="font-poppins text-sm text-gray-500">
-                {availableCount} activities available • This one is specially chosen for you
-              </p>
+              <div className="bg-white/40 backdrop-blur-sm rounded-lg p-3 mb-4 inline-block">
+                <p className="font-poppins text-sm text-gray-600">
+                  🎯 {availableCount} activities available for this mood combination
+                  <br />
+                  <span className="text-xs">This one was intelligently selected based on your specific feelings</span>
+                </p>
+              </div>
             )}
           </div>
 
-          {/* Comprehensive Activity Card */}
+          {/* Activity Card */}
           <div className="mb-8">
             <ComprehensiveActivityCard
               activity={currentActivity}
@@ -263,6 +281,27 @@ const ActivityGenerator = () => {
             />
           </div>
 
+          {/* Enhanced variety information for debugging */}
+          {process.env.NODE_ENV === 'development' && scoredActivities.length > 0 && (
+            <div className="mb-8 bg-white/60 backdrop-blur-sm rounded-lg p-4">
+              <h3 className="font-baloo font-semibold text-lg mb-3">
+                🔧 Activity Selection Debug (Dev Mode)
+              </h3>
+              <div className="text-sm font-poppins space-y-2">
+                {scoredActivities.slice(0, 3).map((item, index) => (
+                  <div key={item.activity.id} className="flex justify-between items-center">
+                    <span className={index === 0 ? 'font-bold text-green-700' : 'text-gray-600'}>
+                      {item.activity.title}
+                    </span>
+                    <div className="text-xs">
+                      Score: {item.score} | Tags: {item.activity.tags.slice(0, 3).join(', ')}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Post-completion options */}
           {isCompleted && (
             <div className="text-center mb-8">
@@ -272,7 +311,7 @@ const ActivityGenerator = () => {
                   className="bg-sky-blue hover:bg-sky-blue/90 text-white font-baloo"
                   disabled={!canGenerateNew}
                 >
-                  Try Another Activity
+                  {canGenerateNew ? 'Try Another Activity' : 'All Activities Tried'}
                 </Button>
                 <Button
                   onClick={() => {

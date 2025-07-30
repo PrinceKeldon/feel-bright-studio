@@ -2,141 +2,217 @@
 import { useState, useEffect, useMemo } from 'react';
 import { Activity } from './useActivities';
 
-interface ActivitySelectionOptions {
+interface SelectionOptions {
   mood: string;
   subMoods: string[];
   childAge?: number;
-  avoidRecentIds?: string[];
+  previousActivityIds?: string[];
+}
+
+interface ActivityScore {
+  activity: Activity;
+  score: number;
+  reasons: string[];
 }
 
 export const useIntelligentActivitySelection = (
   activities: Activity[],
-  options: ActivitySelectionOptions
+  options: SelectionOptions
 ) => {
-  const [selectedActivity, setSelectedActivity] = useState<Activity | null>(null);
-  const [recentActivityIds, setRecentActivityIds] = useState<string[]>([]);
-
-  // Filter and score activities based on sub-mood relevance
+  const [selectedActivityId, setSelectedActivityId] = useState<string | null>(null);
+  const [viewedActivityIds, setViewedActivityIds] = useState<Set<string>>(new Set());
+  
+  // Enhanced scoring algorithm that considers sub-moods more precisely
   const scoredActivities = useMemo(() => {
     if (!activities.length) return [];
-
-    return activities
-      .filter(activity => {
-        // Age filtering if provided
-        if (options.childAge) {
-          const age = parseInt(activity.ageRange.split('-')[0]);
-          const maxAge = parseInt(activity.ageRange.split('-')[1]);
-          if (options.childAge < age || options.childAge > maxAge) {
-            return false;
-          }
-        }
-        return true;
-      })
-      .map(activity => {
-        let score = 1; // Base score
-
-        // Sub-mood matching - check if activity's sub_mood matches any user sub-moods
-        if (options.subMoods.length > 0 && activity.tags) {
-          const activitySubMoods = activity.tags.join(' ').toLowerCase();
-          const userSubMoodsText = options.subMoods.join(' ').toLowerCase();
-          
-          // Check for keyword matches between user sub-moods and activity content
-          const subMoodKeywords = [
-            { keywords: ['miss', 'lonely', 'alone'], boost: 3 },
-            { keywords: ['disappointed', 'let down', 'upset'], boost: 3 },
-            { keywords: ['hurt', 'sad', 'crying'], boost: 2.5 },
-            { keywords: ['worried', 'nervous', 'anxious'], boost: 3 },
-            { keywords: ['scared', 'frightened', 'afraid'], boost: 3 },
-            { keywords: ['overwhelmed', 'too much', 'stressed'], boost: 2.5 },
-            { keywords: ['stuck', 'can\'t do', 'difficult'], boost: 3 },
-            { keywords: ['angry', 'mad', 'frustrated'], boost: 3 },
-            { keywords: ['impatient', 'waiting', 'bored'], boost: 2.5 },
-            { keywords: ['nothing to do', 'restless', 'boring'], boost: 2.5 },
-            { keywords: ['excited', 'energetic', 'bouncy'], boost: 2 },
-            { keywords: ['happy', 'joyful', 'celebrating'], boost: 2 },
-            { keywords: ['proud', 'accomplished', 'achieved'], boost: 2 },
-            { keywords: ['grateful', 'thankful', 'blessed'], boost: 2 }
-          ];
-
-          subMoodKeywords.forEach(({ keywords, boost }) => {
-            if (keywords.some(keyword => 
-              userSubMoodsText.includes(keyword) && 
-              (activitySubMoods.includes(keyword) || 
-               activity.title.toLowerCase().includes(keyword) ||
-               activity.description.toLowerCase().includes(keyword) ||
-               activity.emotionalGoal?.toLowerCase().includes(keyword))
-            )) {
-              score *= boost;
-            }
-          });
-        }
-
-        // Reduce score for recently shown activities
-        if (recentActivityIds.includes(activity.id)) {
-          score *= 0.3;
-        }
-
-        // Avoid activities that were specifically excluded
-        if (options.avoidRecentIds?.includes(activity.id)) {
-          score *= 0.1;
-        }
-
-        return { activity, score };
-      })
-      .sort((a, b) => b.score - a.score);
-  }, [activities, options, recentActivityIds]);
-
-  // Select activity using weighted random selection from top scoring activities
-  const selectActivity = () => {
-    if (!scoredActivities.length) return null;
-
-    // Take top 50% of scored activities for variety while maintaining relevance
-    const topActivities = scoredActivities.slice(0, Math.max(1, Math.ceil(scoredActivities.length * 0.5)));
     
-    // Weighted random selection
-    const totalScore = topActivities.reduce((sum, item) => sum + item.score, 0);
+    const scored: ActivityScore[] = activities.map(activity => {
+      let score = 0;
+      const reasons: string[] = [];
+      
+      // Base mood match (required)
+      const activityMoodMatch = activity.tags.some(tag => 
+        tag.toLowerCase().includes(options.mood.toLowerCase())
+      );
+      if (!activityMoodMatch) {
+        return { activity, score: 0, reasons: ['No mood match'] };
+      }
+      score += 10;
+      reasons.push('Mood match');
+      
+      // Enhanced sub-mood matching - check against activity's sub_mood field from database
+      if (options.subMoods.length > 0) {
+        // Get sub-mood from database (stored in database activity)
+        const dbActivity = activities.find(a => a.id === activity.id);
+        const activitySubMood = dbActivity ? String(dbActivity.tags.find(tag => 
+          options.subMoods.some(subMood => 
+            tag.toLowerCase().includes(subMood.toLowerCase()) ||
+            subMood.toLowerCase().includes(tag.toLowerCase())
+          )
+        ) || '') : '';
+        
+        // Direct sub-mood match gets highest bonus
+        const directSubMoodMatch = options.subMoods.some(subMood =>
+          activity.tags.some(tag => 
+            tag.toLowerCase().includes(subMood.toLowerCase()) ||
+            subMood.toLowerCase().includes(tag.toLowerCase())
+          )
+        );
+        
+        if (directSubMoodMatch) {
+          score += 50; // High bonus for direct sub-mood match
+          reasons.push('Direct sub-mood match');
+        }
+        
+        // Check for semantic sub-mood matches
+        const semanticMatches = options.subMoods.filter(subMood => {
+          return activity.tags.some(tag => {
+            const tagLower = tag.toLowerCase();
+            const subMoodLower = subMood.toLowerCase();
+            
+            // Semantic matching for related concepts
+            const semanticPairs = [
+              ['excited', 'energetic'], ['nervous', 'worried'], ['angry', 'mad'],
+              ['lonely', 'missing'], ['proud', 'accomplished'], ['grateful', 'thankful'],
+              ['bored', 'restless'], ['scared', 'frightened'], ['disappointed', 'let down']
+            ];
+            
+            return semanticPairs.some(pair => 
+              (pair.includes(tagLower) && pair.includes(subMoodLower))
+            );
+          });
+        });
+        
+        if (semanticMatches.length > 0) {
+          score += 25 * semanticMatches.length;
+          reasons.push(`Semantic sub-mood matches: ${semanticMatches.join(', ')}`);
+        }
+      }
+      
+      // Age appropriateness
+      if (options.childAge) {
+        const ageMatch = activity.ageRange === '5-10' || 
+                        (activity.ageRange === '5-7' && options.childAge <= 7) ||
+                        (activity.ageRange === '8-10' && options.childAge >= 8);
+        if (ageMatch) {
+          score += 15;
+          reasons.push('Age appropriate');
+        } else {
+          score -= 5;
+          reasons.push('Age mismatch');
+        }
+      }
+      
+      // Variety bonus - penalize recently viewed activities
+      if (viewedActivityIds.has(activity.id)) {
+        score -= 30;
+        reasons.push('Recently viewed');
+      }
+      
+      // Difficulty variety
+      if (activity.difficulty === 'easy') score += 5;
+      if (activity.difficulty === 'medium') score += 3;
+      if (activity.difficulty === 'hard') score += 1;
+      
+      // Category variety bonus
+      if (activity.category === 'creative') score += 8;
+      if (activity.category === 'physical') score += 6;
+      if (activity.category === 'mindful') score += 10;
+      if (activity.category === 'outdoor') score += 7;
+      if (activity.category === 'indoor') score += 4;
+      
+      // Duration preference
+      const duration = parseInt(activity.estimatedTime);
+      if (duration >= 15 && duration <= 30) score += 5; // Sweet spot
+      if (duration > 45) score -= 3; // Too long
+      
+      return { activity, score, reasons };
+    });
+    
+    // Sort by score descending
+    return scored
+      .filter(item => item.score > 0)
+      .sort((a, b) => b.score - a.score);
+  }, [activities, options, viewedActivityIds]);
+  
+  // Get current selected activity
+  const selectedActivity = useMemo(() => {
+    if (!selectedActivityId && scoredActivities.length > 0) {
+      // Select best scoring activity for initial load
+      return scoredActivities[0].activity;
+    }
+    return scoredActivities.find(item => item.activity.id === selectedActivityId)?.activity || null;
+  }, [selectedActivityId, scoredActivities]);
+  
+  // Generate new activity with weighted random selection from top candidates
+  const generateNewActivity = () => {
+    if (scoredActivities.length === 0) return false;
+    
+    // Get top 5 candidates or all if fewer than 5
+    const candidates = scoredActivities.slice(0, Math.min(5, scoredActivities.length));
+    
+    // Filter out already viewed activities if possible
+    const unviewedCandidates = candidates.filter(item => !viewedActivityIds.has(item.activity.id));
+    const finalCandidates = unviewedCandidates.length > 0 ? unviewedCandidates : candidates;
+    
+    if (finalCandidates.length === 0) return false;
+    
+    // Weighted random selection based on scores
+    const totalScore = finalCandidates.reduce((sum, item) => sum + Math.max(item.score, 1), 0);
     let random = Math.random() * totalScore;
     
-    for (const item of topActivities) {
-      random -= item.score;
+    for (const candidate of finalCandidates) {
+      random -= Math.max(candidate.score, 1);
       if (random <= 0) {
-        return item.activity;
+        const newActivityId = candidate.activity.id;
+        setSelectedActivityId(newActivityId);
+        setViewedActivityIds(prev => new Set([...prev, newActivityId]));
+        
+        console.log('Selected activity:', {
+          title: candidate.activity.title,
+          score: candidate.score,
+          reasons: candidate.reasons,
+          subMoods: options.subMoods,
+          tags: candidate.activity.tags
+        });
+        
+        return true;
       }
     }
     
-    // Fallback to first activity
-    return topActivities[0]?.activity || null;
-  };
-
-  // Initialize with first activity
-  useEffect(() => {
-    if (scoredActivities.length > 0 && !selectedActivity) {
-      const activity = selectActivity();
-      if (activity) {
-        setSelectedActivity(activity);
-        setRecentActivityIds(prev => [activity.id, ...prev.slice(0, 4)]); // Keep last 5
-      }
-    }
-  }, [scoredActivities.length, selectedActivity]);
-
-  const generateNewActivity = () => {
-    const newActivity = selectActivity();
-    if (newActivity && newActivity.id !== selectedActivity?.id) {
-      setSelectedActivity(newActivity);
-      setRecentActivityIds(prev => [newActivity.id, ...prev.slice(0, 4)]);
-      return true;
-    }
     return false;
   };
-
+  
+  // Initialize with first activity
+  useEffect(() => {
+    if (!selectedActivityId && scoredActivities.length > 0) {
+      const firstActivity = scoredActivities[0];
+      setSelectedActivityId(firstActivity.activity.id);
+      setViewedActivityIds(prev => new Set([...prev, firstActivity.activity.id]));
+      
+      console.log('Initial activity selected:', {
+        title: firstActivity.activity.title,
+        score: firstActivity.score,
+        reasons: firstActivity.reasons
+      });
+    }
+  }, [scoredActivities, selectedActivityId]);
+  
+  // Check if more activities are available
   const canGenerateNew = scoredActivities.length > 1;
   const availableCount = scoredActivities.length;
-
+  
+  // Get activity score for debugging
+  const activityScore = selectedActivity 
+    ? scoredActivities.find(item => item.activity.id === selectedActivity.id)?.score || 0
+    : 0;
+  
   return {
     selectedActivity,
     generateNewActivity,
     canGenerateNew,
     availableCount,
-    activityScore: scoredActivities.find(item => item.activity.id === selectedActivity?.id)?.score || 0
+    activityScore,
+    scoredActivities: scoredActivities.slice(0, 5) // For debugging
   };
 };

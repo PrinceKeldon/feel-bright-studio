@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/components/ui/use-toast';
@@ -86,7 +85,20 @@ export const transformDatabaseActivity = (dbActivity: DatabaseActivity): Activit
 
   const materials = parseJsonField(dbActivity.materials);
   const steps = parseJsonField(dbActivity.steps);
-  const tags = parseJsonField(dbActivity.tags);
+  let tags = parseJsonField(dbActivity.tags);
+  
+  // Enhanced tag processing to include sub-mood information
+  if (dbActivity.sub_mood) {
+    // Split sub-mood string and add as individual tags
+    const subMoodTags = dbActivity.sub_mood.split(',').map(sm => sm.trim().toLowerCase());
+    tags = [...tags, ...subMoodTags];
+  }
+  
+  // Add mood as tag for better matching
+  tags.push(dbActivity.mood.toLowerCase());
+  
+  // Remove duplicates and clean tags
+  tags = [...new Set(tags.filter(tag => tag && typeof tag === 'string'))];
   
   // Handle material alternatives with proper parsing and difficulty assignment
   let materialAlternatives: MaterialAlternative[] = [];
@@ -149,7 +161,12 @@ export const transformDatabaseActivity = (dbActivity: DatabaseActivity): Activit
     supportiveMessages
   };
   
-  console.log('Transformed activity:', transformedActivity.title, 'with sub-mood context from:', dbActivity.sub_mood);
+  console.log('Transformed activity with enhanced sub-mood tags:', {
+    title: transformedActivity.title,
+    originalSubMood: dbActivity.sub_mood,
+    enhancedTags: transformedActivity.tags,
+    mood: dbActivity.mood
+  });
   
   return transformedActivity;
 };
@@ -209,7 +226,7 @@ export const useActivities = () => {
   };
 };
 
-// Custom hook specifically for mood-based activity fetching
+// Custom hook specifically for mood-based activity fetching with enhanced sub-mood support
 export const useActivitiesByMood = (mood: string, childAge?: number) => {
   const [data, setData] = useState<Activity[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -221,13 +238,13 @@ export const useActivitiesByMood = (mood: string, childAge?: number) => {
       setIsLoading(true);
       setError(null);
       try {
-        console.log(`Fetching activities for mood: ${mood}, age: ${childAge}`);
+        console.log(`Fetching comprehensive activities for mood: ${mood}, age: ${childAge}`);
         
         let query = supabase
           .from('activities')
           .select('*')
           .eq('mood', mood.toLowerCase())
-          .order('created_at', { ascending: true });
+          .order('created_at', { ascending: false }); // Get newer activities first
 
         // Add age filtering if provided
         if (childAge) {
@@ -247,7 +264,15 @@ export const useActivitiesByMood = (mood: string, childAge?: number) => {
         
         if (activities && activities.length > 0) {
           const transformedActivities = activities.map((activity) => transformDatabaseActivity(activity as DatabaseActivity));
-          console.log('Comprehensive activities loaded with sub-mood context:', transformedActivities.length);
+          console.log('Enhanced activities loaded with sub-mood intelligence:', {
+            count: transformedActivities.length,
+            mood: mood,
+            activities: transformedActivities.map(a => ({
+              title: a.title,
+              tags: a.tags,
+              subMoodTags: a.tags.filter(t => !['happy', 'sad', 'anxious', 'frustrated', 'bored', 'excited'].includes(t))
+            }))
+          });
           setData(transformedActivities);
         } else {
           console.warn(`No activities found for mood: ${mood}`);
