@@ -1,7 +1,7 @@
 import { Sparkles, Star } from "lucide-react";
 const MascotWizard = () => {
   return <div className="relative mb-8 rounded-sm">
-      <div className="w-32 h-32 mx-auto bg-gradient-to-br from-sky-blue to-purple-400 flex items-center justify-center shadow-2xl animate-gentle-bounce rounded-sm">
+      <div className="w-32 h-32 mx-auto bg-gradient-to-br from-sky-blue to-purple-400 flex items-center justify-center shadow-2xl animate-gentle-bounce rounded-none">
         <div className="w-24 h-24 bg-white rounded-full flex items-center justify-center">
           <Sparkles className="w-12 h-12 text-sky-blue" />
         </div>
