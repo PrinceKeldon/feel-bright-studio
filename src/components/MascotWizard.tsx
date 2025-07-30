@@ -31,7 +31,7 @@ const MascotWizard = () => {
 
   return (
     <div className="relative mb-8 rounded-sm">
-      <div className="w-32 h-32 mx-auto bg-gradient-to-br from-sky-blue to-purple-400 flex items-center justify-center shadow-2xl animate-gentle-bounce rounded-none">
+      <div className="w-32 h-32 mx-auto bg-gradient-to-br from-sky-blue to-purple-400 flex items-center justify-center shadow-2xl animate-gentle-bounce rounded-full border-2 border-white">
         <div className="w-24 h-24 bg-white rounded-full flex items-center justify-center">
           <span className="text-6xl transition-all duration-300 ease-in-out">
             {moodEmojis[currentEmojiIndex]}
