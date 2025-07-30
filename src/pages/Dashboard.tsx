@@ -50,7 +50,7 @@ const Dashboard = () => {
     <div className="min-h-screen bg-gradient-to-br from-baby-blue via-lavender-soft to-mint-soft relative overflow-hidden">
       <FloatingElements />
       
-      <Navigation userRole={userRole} isAuthenticated={isAuthenticated} />
+      <Navigation userRole={userRole} isAuthenticated={isAuthenticated} showProfileCount={true} />
 
       <main className="relative z-10 px-6 py-8">
         <div className="max-w-6xl mx-auto">
@@ -60,6 +60,12 @@ const Dashboard = () => {
             </h2>
             <p className="font-poppins text-gray-600">
               Manage your children's profiles and track their emotional growth
+              {profiles.length > 0 && (
+                <span className="ml-2 inline-flex items-center gap-1">
+                  • <span className="font-semibold text-sky-blue">{profiles.length}</span> 
+                  profile{profiles.length === 1 ? '' : 's'}
+                </span>
+              )}
             </p>
           </div>
 

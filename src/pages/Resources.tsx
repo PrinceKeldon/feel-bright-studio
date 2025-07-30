@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import FloatingElements from "@/components/FloatingElements";
+import Navigation from "@/components/Navigation";
+import BreadcrumbNav from "@/components/ui/breadcrumb-nav";
 
 const Resources = () => {
   const navigate = useNavigate();
@@ -72,22 +74,22 @@ const Resources = () => {
   ];
 
   const ResourceCard = ({ resource }: { resource: typeof parentResources[0] }) => (
-    <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-lg p-6 hover:shadow-xl transition-all duration-300">
+    <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-lg p-6 hover:shadow-xl transition-all duration-300 border border-white/30">
       <div className="flex items-start gap-4">
-        <div className="w-12 h-12 bg-sky-blue/20 rounded-full flex items-center justify-center flex-shrink-0">
+        <div className="w-12 h-12 bg-sky-blue/20 rounded-xl flex items-center justify-center flex-shrink-0 border border-sky-blue/30">
           <resource.icon className="w-6 h-6 text-sky-blue" />
         </div>
         <div className="flex-1">
-          <h3 className="font-baloo font-semibold text-lg mb-2">{resource.title}</h3>
-          <p className="font-poppins text-gray-600 text-sm mb-3">{resource.description}</p>
+          <h3 className="font-baloo font-semibold text-lg mb-2 text-gray-800">{resource.title}</h3>
+          <p className="font-poppins text-gray-600 text-sm mb-3 leading-relaxed">{resource.description}</p>
           <div className="flex items-center justify-between">
-            <span className="text-xs bg-sage-green/20 text-sage-green px-2 py-1 rounded-full font-poppins">
+            <span className="text-xs bg-sage-green/20 text-sage-green px-3 py-1 rounded-full font-poppins font-medium border border-sage-green/30">
               {resource.type}
             </span>
             <Button
               size="sm"
               variant="outline"
-              className="font-poppins"
+              className="font-poppins hover:bg-sky-blue/10 hover:text-sky-blue border-sky-blue/30"
             >
               {resource.downloadable ? (
                 <>
@@ -111,39 +113,29 @@ const Resources = () => {
     <div className="min-h-screen bg-gradient-to-br from-baby-blue via-lavender-soft to-mint-soft relative overflow-hidden">
       <FloatingElements />
       
-      {/* Header */}
-      <header className="relative z-10 p-6 flex justify-between items-center">
-        <Button 
-          variant="ghost" 
-          onClick={() => navigate("/")}
-          className="font-poppins hover:bg-white/50"
-        >
-          <ArrowLeft className="w-4 h-4 mr-2" />
-          Home
-        </Button>
-        <h1 className="text-xl font-baloo font-bold text-gray-800">Resources & Support</h1>
-        <div className="w-16" />
-      </header>
+      <Navigation userRole="caregiver" isAuthenticated={true} />
 
       <main className="relative z-10 px-6 py-8">
         <div className="max-w-4xl mx-auto">
+          <BreadcrumbNav />
+          
           <div className="text-center mb-8">
             <h2 className="text-3xl font-baloo font-bold text-gray-800 mb-4">
               Tools to Support Your Journey
             </h2>
-            <p className="font-poppins text-gray-600 max-w-2xl mx-auto">
+            <p className="font-poppins text-gray-600 max-w-2xl mx-auto leading-relaxed">
               Downloadable guides, activity ideas, and professional resources to help you 
               make the most of WonderWizAI in your home or classroom.
             </p>
           </div>
 
           <Tabs defaultValue="parents" className="w-full">
-            <TabsList className="grid w-full grid-cols-2 mb-8">
-              <TabsTrigger value="parents" className="font-poppins">
+            <TabsList className="grid w-full grid-cols-2 mb-8 bg-white/60 backdrop-blur-sm border border-white/30">
+              <TabsTrigger value="parents" className="font-poppins data-[state=active]:bg-white/80">
                 <Users className="w-4 h-4 mr-2" />
                 For Parents
               </TabsTrigger>
-              <TabsTrigger value="educators" className="font-poppins">
+              <TabsTrigger value="educators" className="font-poppins data-[state=active]:bg-white/80">
                 <BookOpen className="w-4 h-4 mr-2" />
                 For Educators
               </TabsTrigger>
@@ -167,16 +159,16 @@ const Resources = () => {
           </Tabs>
 
           <div className="mt-12 text-center">
-            <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-lg p-8">
-              <h3 className="font-baloo font-semibold text-xl mb-4">Need More Support?</h3>
-              <p className="font-poppins text-gray-600 mb-6">
+            <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-lg p-8 border border-white/30">
+              <h3 className="font-baloo font-semibold text-xl mb-4 text-gray-800">Need More Support?</h3>
+              <p className="font-poppins text-gray-600 mb-6 leading-relaxed">
                 Join our community of caregivers and educators sharing tips, success stories, and support.
               </p>
               <div className="flex flex-wrap gap-4 justify-center">
-                <Button className="bg-sky-blue hover:bg-sky-blue/90 text-white font-poppins">
+                <Button className="bg-sky-blue hover:bg-sky-blue/90 text-white font-poppins px-6">
                   Join Community
                 </Button>
-                <Button variant="outline" className="font-poppins">
+                <Button variant="outline" className="font-poppins border-sky-blue/30 hover:bg-sky-blue/10">
                   Contact Support
                 </Button>
               </div>
