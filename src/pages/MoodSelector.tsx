@@ -1,10 +1,9 @@
-
 import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { ArrowLeft, ArrowRight, Frown, Smile, Meh, Zap, Heart, Cloud, Users } from "lucide-react";
+import { ArrowLeft, ArrowRight, Users } from "lucide-react";
 import FloatingElements from "@/components/FloatingElements";
 import { useMoodLogs } from "@/hooks/useMoodLogs";
 import { useChildProfiles } from "@/hooks/useChildProfiles";
@@ -70,42 +69,42 @@ const MoodSelector = () => {
     { 
       id: "sad", 
       label: "Sad", 
-      icon: <Frown className="w-8 h-8" />, 
+      icon: <span className="text-4xl">😢</span>, 
       color: "bg-blue-200 hover:bg-blue-300",
       description: "Feeling down or upset"
     },
     { 
       id: "anxious", 
       label: "Worried", 
-      icon: <Cloud className="w-8 h-8" />, 
+      icon: <span className="text-4xl">😟</span>, 
       color: "bg-purple-200 hover:bg-purple-300",
       description: "Feeling nervous or scared"
     },
     { 
       id: "excited", 
       label: "Excited", 
-      icon: <Zap className="w-8 h-8" />, 
+      icon: <span className="text-4xl">🤩</span>, 
       color: "bg-yellow-200 hover:bg-yellow-300",
       description: "Feeling energetic and happy"
     },
     { 
       id: "bored", 
       label: "Bored", 
-      icon: <Meh className="w-8 h-8" />, 
+      icon: <span className="text-4xl">😑</span>, 
       color: "bg-gray-200 hover:bg-gray-300",
       description: "Nothing seems fun right now"
     },
     { 
       id: "happy", 
       label: "Happy", 
-      icon: <Smile className="w-8 h-8" />, 
+      icon: <span className="text-4xl">😊</span>, 
       color: "bg-green-200 hover:bg-green-300",
       description: "Feeling good and cheerful"
     },
     { 
       id: "frustrated", 
       label: "Frustrated", 
-      icon: <Heart className="w-8 h-8" />, 
+      icon: <span className="text-4xl">😤</span>, 
       color: "bg-red-200 hover:bg-red-300",
       description: "Feeling angry or annoyed"
     }
