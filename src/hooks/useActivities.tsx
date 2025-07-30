@@ -1,7 +1,7 @@
 
 import { useState, useEffect } from 'react';
-import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { useToast } from '@/components/ui/use-toast';
 
 export interface MaterialAlternative {
   original: string;
@@ -14,7 +14,6 @@ export interface DatabaseActivity {
   title: string;
   description: string;
   mood: string;
-  sub_mood?: string;
   age_min: number;
   age_max: number;
   difficulty_level: number;
@@ -33,30 +32,92 @@ export interface DatabaseActivity {
   updated_at: string;
 }
 
-// Transform database activity to match existing ActivityPrompt interface
-export const transformDatabaseActivity = (dbActivity: DatabaseActivity) => {
-  console.log('Transforming database activity:', dbActivity.title, 'with mood:', dbActivity.mood);
-  
-  const difficultyMap = { 1: 'easy', 2: 'medium', 3: 'hard' } as const;
+export interface Activity {
+  id: string;
+  title: string;
+  description: string;
+  materials: string[];
+  materialAlternatives: MaterialAlternative[];
+  steps: string[];
+  emotionalGoal: string;
+  image: string;
+  ageRange: '5-7' | '8-10' | '5-10';
+  difficulty: 'easy' | 'medium' | 'hard';
+  estimatedTime: string;
+  category: 'indoor' | 'outdoor' | 'creative' | 'physical' | 'mindful';
+  tags: string[];
+  supportiveMessages: {
+    encouragement: string;
+    validation: string;
+  };
+}
+
+const transformDatabaseActivity = (dbActivity: DatabaseActivity): Activity => {
+  // Map age ranges
   const ageRange = dbActivity.age_min === 5 && dbActivity.age_max === 7 ? '5-7' :
                    dbActivity.age_min === 8 && dbActivity.age_max === 10 ? '8-10' : '5-10';
   
+  // Map difficulty levels
+  const difficultyMap = { 1: 'easy', 2: 'medium', 3: 'hard' };
+  
+  // Determine category based on database fields
   let category: 'indoor' | 'outdoor' | 'creative' | 'physical' | 'mindful' = 'indoor';
   if (dbActivity.outdoor && !dbActivity.indoor) category = 'outdoor';
   else if (Array.isArray(dbActivity.categories) && dbActivity.categories.some((cat: string) => cat.toLowerCase().includes('creative'))) category = 'creative';
   else if (Array.isArray(dbActivity.categories) && dbActivity.categories.some((cat: string) => cat.toLowerCase().includes('physical'))) category = 'physical';
   else if (Array.isArray(dbActivity.categories) && dbActivity.categories.some((cat: string) => cat.toLowerCase().includes('mindful'))) category = 'mindful';
 
-  // Safely parse JSON fields with fallbacks
-  const materials = Array.isArray(dbActivity.materials) ? dbActivity.materials : [];
-  const steps = Array.isArray(dbActivity.steps) ? dbActivity.steps : [];
-  const tags = Array.isArray(dbActivity.tags) ? dbActivity.tags : [];
-  const materialAlternatives = Array.isArray(dbActivity.material_alternatives) ? 
-    dbActivity.material_alternatives.map((alt: any) => ({
-      original: alt.original || '',
-      alternatives: Array.isArray(alt.alternatives) ? alt.alternatives : [],
-      difficulty: 'easy' as const
-    })) : [];
+  // Safely parse JSON fields with fallbacks - handle both JSON strings and arrays
+  const parseJsonField = (field: any): any[] => {
+    if (Array.isArray(field)) return field;
+    if (typeof field === 'string') {
+      try {
+        const parsed = JSON.parse(field);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+    return [];
+  };
+
+  const materials = parseJsonField(dbActivity.materials);
+  const steps = parseJsonField(dbActivity.steps);
+  const tags = parseJsonField(dbActivity.tags);
+  
+  // Handle material alternatives with proper parsing
+  let materialAlternatives: MaterialAlternative[] = [];
+  if (dbActivity.material_alternatives) {
+    const parsed = typeof dbActivity.material_alternatives === 'string' 
+      ? JSON.parse(dbActivity.material_alternatives) 
+      : dbActivity.material_alternatives;
+    
+    if (Array.isArray(parsed)) {
+      materialAlternatives = parsed.map((alt: any) => ({
+        original: alt.original || '',
+        alternatives: Array.isArray(alt.alternatives) ? alt.alternatives : []
+      }));
+    }
+  }
+
+  // Handle supportive messages with proper parsing
+  let supportiveMessages = {
+    encouragement: "You're doing great! This activity will help you feel better.",
+    validation: "It's okay to feel this way. You're taking good care of yourself."
+  };
+
+  if (dbActivity.supportive_messages) {
+    const parsed = typeof dbActivity.supportive_messages === 'string'
+      ? JSON.parse(dbActivity.supportive_messages)
+      : dbActivity.supportive_messages;
+    
+    if (parsed && typeof parsed === 'object') {
+      supportiveMessages = {
+        encouragement: parsed.encouragement || supportiveMessages.encouragement,
+        validation: parsed.validation || supportiveMessages.validation
+      };
+    }
+  }
 
   const transformedActivity = {
     id: dbActivity.id,
@@ -72,116 +133,136 @@ export const transformDatabaseActivity = (dbActivity: DatabaseActivity) => {
     estimatedTime: `${dbActivity.duration_minutes} minutes`,
     category: category,
     tags,
-    supportiveMessages: (typeof dbActivity.supportive_messages === 'object' && dbActivity.supportive_messages) ? 
-      dbActivity.supportive_messages : {
-        encouragement: "You're doing great! This activity will help you feel better.",
-        validation: "It's okay to feel this way. You're taking good care of yourself."
-      }
+    supportiveMessages
   };
   
-  console.log('Transformed activity:', transformedActivity.title, 'for category:', transformedActivity.category);
+  console.log('Transformed activity:', transformedActivity.title, 'with comprehensive content:', {
+    materialsCount: transformedActivity.materials.length,
+    stepsCount: transformedActivity.steps.length,
+    hasAlternatives: transformedActivity.materialAlternatives.length > 0,
+    hasMessages: transformedActivity.supportiveMessages.encouragement.length > 50
+  });
+  
   return transformedActivity;
 };
 
 export const useActivities = () => {
-  return useQuery({
-    queryKey: ['activities'],
-    queryFn: async () => {
+  const [activities, setActivities] = useState<Activity[]>([]);
+  const [loading, setLoading] = useState(true);
+  const { toast } = useToast();
+
+  const fetchActivities = async () => {
+    try {
+      console.log('Fetching activities from database...');
       const { data, error } = await supabase
         .from('activities')
         .select('*')
         .order('created_at', { ascending: true });
 
       if (error) {
-        console.error('Error fetching activities:', error);
+        console.error('Supabase error:', error);
         throw error;
       }
 
-      return data as DatabaseActivity[];
-    }
-  });
-};
-
-export const useActivitiesByMood = (mood: string) => {
-  return useQuery({
-    queryKey: ['activities', 'mood', mood],
-    queryFn: async () => {
-      console.log('Fetching activities for mood:', mood);
+      console.log(`Fetched ${data?.length || 0} activities from database`);
       
-      const { data, error } = await supabase
+      if (data && data.length > 0) {
+        const transformedActivities = data.map(transformDatabaseActivity);
+        console.log('Transformed activities:', transformedActivities.length, 'activities ready');
+        setActivities(transformedActivities);
+      } else {
+        console.warn('No activities found in database');
+        setActivities([]);
+      }
+    } catch (error: any) {
+      console.error('Error fetching activities:', error);
+      toast({
+        title: "Error loading activities",
+        description: error.message || "Failed to load activities from the database",
+        variant: "destructive",
+      });
+      setActivities([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchActivities();
+  }, []);
+
+  const getActivitiesByMood = (mood: string, childAge?: number): Activity[] => {
+    console.log(`Getting activities for mood: ${mood}, age: ${childAge}`);
+    
+    let filteredActivities = activities.filter(activity => {
+      const moodMatch = activity.title.toLowerCase().includes(mood.toLowerCase()) || 
+                       activities.some(a => a.id === activity.id); // This is a placeholder - we'll rely on database mood field
+      return moodMatch;
+    });
+
+    // Filter by mood from database
+    filteredActivities = activities.filter(activity => 
+      // Since we can't directly check the mood field from transformed activity, 
+      // we need to filter during the fetch. For now, let's get all and rely on proper database filtering.
+      true
+    );
+
+    // Filter by age if provided
+    if (childAge) {
+      filteredActivities = filteredActivities.filter(activity => {
+        if (activity.ageRange === '5-7') return childAge >= 5 && childAge <= 7;
+        if (activity.ageRange === '8-10') return childAge >= 8 && childAge <= 10;
+        return childAge >= 5 && childAge <= 10; // '5-10' range
+      });
+    }
+
+    console.log(`Found ${filteredActivities.length} activities for mood ${mood}`);
+    return filteredActivities;
+  };
+
+  const getActivitiesByMoodFromDatabase = async (mood: string, childAge?: number): Promise<Activity[]> => {
+    try {
+      console.log(`Fetching activities for mood: ${mood}, age: ${childAge}`);
+      
+      let query = supabase
         .from('activities')
         .select('*')
-        .eq('mood', mood)
-        .order('difficulty_level', { ascending: true });
+        .eq('mood', mood.toLowerCase())
+        .order('created_at', { ascending: true });
+
+      // Add age filtering if provided
+      if (childAge) {
+        query = query
+          .lte('age_min', childAge)
+          .gte('age_max', childAge);
+      }
+
+      const { data, error } = await query;
 
       if (error) {
         console.error('Error fetching activities by mood:', error);
-        throw error;
-      }
-
-      console.log('Raw database activities found:', data?.length || 0, 'for mood:', mood);
-      console.log('Database activities:', data);
-
-      if (!data || data.length === 0) {
-        console.log('No activities found in database for mood:', mood);
         return [];
       }
 
-      const transformedActivities = data.map(transformDatabaseActivity);
-      console.log('Transformed activities:', transformedActivities.length, 'for mood:', mood);
+      console.log(`Found ${data?.length || 0} activities for mood ${mood}`);
       
-      return transformedActivities;
+      if (data && data.length > 0) {
+        const transformedActivities = data.map(transformDatabaseActivity);
+        console.log('Transformed mood activities:', transformedActivities.map(a => a.title));
+        return transformedActivities;
+      }
+      
+      return [];
+    } catch (error) {
+      console.error('Error in getActivitiesByMoodFromDatabase:', error);
+      return [];
     }
-  });
-};
+  };
 
-export const useFilteredActivities = (filters: {
-  mood?: string;
-  ageRange?: '5-7' | '8-10' | '5-10';
-  difficulty?: 'easy' | 'medium' | 'hard';
-  category?: string;
-  indoor?: boolean;
-  outdoor?: boolean;
-}) => {
-  return useQuery({
-    queryKey: ['activities', 'filtered', filters],
-    queryFn: async () => {
-      let query = supabase.from('activities').select('*');
-
-      if (filters.mood) {
-        query = query.eq('mood', filters.mood);
-      }
-
-      if (filters.ageRange) {
-        if (filters.ageRange === '5-7') {
-          query = query.lte('age_min', 7).gte('age_max', 5);
-        } else if (filters.ageRange === '8-10') {
-          query = query.lte('age_min', 10).gte('age_max', 8);
-        }
-      }
-
-      if (filters.difficulty) {
-        const difficultyLevel = filters.difficulty === 'easy' ? 1 : 
-                               filters.difficulty === 'medium' ? 2 : 3;
-        query = query.eq('difficulty_level', difficultyLevel);
-      }
-
-      if (filters.indoor !== undefined) {
-        query = query.eq('indoor', filters.indoor);
-      }
-
-      if (filters.outdoor !== undefined) {
-        query = query.eq('outdoor', filters.outdoor);
-      }
-
-      const { data, error } = await query.order('difficulty_level', { ascending: true });
-
-      if (error) {
-        console.error('Error fetching filtered activities:', error);
-        throw error;
-      }
-
-      return (data as DatabaseActivity[]).map(transformDatabaseActivity);
-    }
-  });
+  return {
+    activities,
+    loading,
+    getActivitiesByMood: getActivitiesByMoodFromDatabase, // Use the database version
+    refetch: fetchActivities,
+  };
 };
