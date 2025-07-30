@@ -19,6 +19,9 @@ const MoodSelector = () => {
   const [selectedSubMoods, setSelectedSubMoods] = useState<string[]>([]);
   const [step, setStep] = useState(user ? 1 : 0); // Start with child selection if authenticated
 
+  // Filter out profiles with empty IDs to prevent Select.Item error
+  const validProfiles = profiles.filter(profile => profile.id && profile.id.trim() !== '');
+
   const primaryMoods = [
     { 
       id: "sad", 
@@ -161,23 +164,29 @@ const MoodSelector = () => {
               <div className="space-y-6">
                 <div className="space-y-2">
                   <label className="text-sm font-medium text-gray-700">Select Child</label>
-                  <Select value={selectedChildId} onValueChange={setSelectedChildId}>
-                    <SelectTrigger className="w-full">
-                      <SelectValue placeholder="Choose a child profile..." />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {profiles.map((profile) => (
-                        <SelectItem key={profile.id} value={profile.id}>
-                          {profile.name} ({profile.age} years old)
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  {validProfiles.length > 0 ? (
+                    <Select value={selectedChildId} onValueChange={setSelectedChildId}>
+                      <SelectTrigger className="w-full">
+                        <SelectValue placeholder="Choose a child profile..." />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {validProfiles.map((profile) => (
+                          <SelectItem key={profile.id} value={profile.id}>
+                            {profile.name} ({profile.age} years old)
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  ) : (
+                    <div className="p-4 text-center text-gray-500 bg-gray-50 rounded-lg">
+                      No child profiles found. Please create a child profile first.
+                    </div>
+                  )}
                 </div>
 
                 <Button 
                   onClick={handleChildSelect}
-                  disabled={!selectedChildId}
+                  disabled={!selectedChildId || validProfiles.length === 0}
                   size="lg"
                   className="w-full bg-sky-blue hover:bg-sky-blue/90 text-white font-baloo text-xl px-8 py-4 rounded-full"
                 >
