@@ -24,10 +24,10 @@ export interface DatabaseActivity {
   tags: string[];
   indoor: boolean;
   outdoor: boolean;
-  material_alternatives: MaterialAlternative[];
-  emotional_goal: string;
-  image: string;
-  supportive_messages: {
+  material_alternatives?: MaterialAlternative[];
+  emotional_goal?: string;
+  image?: string;
+  supportive_messages?: {
     encouragement: string;
     validation: string;
   };
@@ -37,36 +37,44 @@ export interface DatabaseActivity {
 
 // Transform database activity to match existing ActivityPrompt interface
 export const transformDatabaseActivity = (dbActivity: DatabaseActivity) => {
+  console.log('Transforming database activity:', dbActivity.title, 'with mood:', dbActivity.mood);
+  
   const difficultyMap = { 1: 'easy', 2: 'medium', 3: 'hard' } as const;
   const ageRange = dbActivity.age_min === 5 && dbActivity.age_max === 7 ? '5-7' :
                    dbActivity.age_min === 8 && dbActivity.age_max === 10 ? '8-10' : '5-10';
   
   let category: 'indoor' | 'outdoor' | 'creative' | 'physical' | 'mindful' = 'indoor';
-  if (dbActivity.outdoor) category = 'outdoor';
+  if (dbActivity.outdoor && !dbActivity.indoor) category = 'outdoor';
   else if (dbActivity.categories.some(cat => cat.toLowerCase().includes('creative'))) category = 'creative';
   else if (dbActivity.categories.some(cat => cat.toLowerCase().includes('physical'))) category = 'physical';
   else if (dbActivity.categories.some(cat => cat.toLowerCase().includes('mindful'))) category = 'mindful';
 
-  return {
+  const transformedActivity = {
     id: dbActivity.id,
     title: dbActivity.title,
     description: dbActivity.description,
-    materials: dbActivity.materials,
-    materialAlternatives: dbActivity.material_alternatives.map(alt => ({
+    materials: Array.isArray(dbActivity.materials) ? dbActivity.materials : [],
+    materialAlternatives: (dbActivity.material_alternatives || []).map(alt => ({
       original: alt.original,
       alternatives: alt.alternatives,
       difficulty: 'easy' as const
     })),
-    steps: dbActivity.steps,
-    emotionalGoal: dbActivity.emotional_goal,
-    image: dbActivity.image,
+    steps: Array.isArray(dbActivity.steps) ? dbActivity.steps : [],
+    emotionalGoal: dbActivity.emotional_goal || 'Help manage emotions through engaging activity.',
+    image: dbActivity.image || '/placeholder.svg',
     ageRange: ageRange as '5-7' | '8-10' | '5-10',
-    difficulty: difficultyMap[dbActivity.difficulty_level as keyof typeof difficultyMap],
+    difficulty: difficultyMap[dbActivity.difficulty_level as keyof typeof difficultyMap] || 'easy',
     estimatedTime: `${dbActivity.duration_minutes} minutes`,
     category: category,
-    tags: dbActivity.tags,
-    supportiveMessages: dbActivity.supportive_messages
+    tags: Array.isArray(dbActivity.tags) ? dbActivity.tags : [],
+    supportiveMessages: dbActivity.supportive_messages || {
+      encouragement: "You're doing great! This activity will help you feel better.",
+      validation: "It's okay to feel this way. You're taking good care of yourself."
+    }
   };
+  
+  console.log('Transformed activity:', transformedActivity.title, 'for category:', transformedActivity.category);
+  return transformedActivity;
 };
 
 export const useActivities = () => {
@@ -92,6 +100,8 @@ export const useActivitiesByMood = (mood: string) => {
   return useQuery({
     queryKey: ['activities', 'mood', mood],
     queryFn: async () => {
+      console.log('Fetching activities for mood:', mood);
+      
       const { data, error } = await supabase
         .from('activities')
         .select('*')
@@ -103,7 +113,18 @@ export const useActivitiesByMood = (mood: string) => {
         throw error;
       }
 
-      return (data as DatabaseActivity[]).map(transformDatabaseActivity);
+      console.log('Raw database activities found:', data?.length || 0, 'for mood:', mood);
+      console.log('Database activities:', data);
+
+      if (!data || data.length === 0) {
+        console.log('No activities found in database for mood:', mood);
+        return [];
+      }
+
+      const transformedActivities = data.map(transformDatabaseActivity);
+      console.log('Transformed activities:', transformedActivities.length, 'for mood:', mood);
+      
+      return transformedActivities;
     }
   });
 };
