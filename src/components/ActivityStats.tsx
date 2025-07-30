@@ -2,15 +2,38 @@
 import { useMemo } from "react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { expandedActivityDatabase } from "@/data/activityDatabase";
+import { useActivities, transformDatabaseActivity } from "@/hooks/useActivities";
 
 const ActivityStats = () => {
+  const { data: dbActivities, isLoading, error } = useActivities();
+
   const stats = useMemo(() => {
-    const allActivities = Object.values(expandedActivityDatabase).flat();
+    if (!dbActivities || dbActivities.length === 0) {
+      return {
+        totalActivities: 0,
+        moodCounts: [],
+        difficultyCounts: {},
+        categoryCounts: {},
+        ageCounts: {},
+        averageSteps: 0,
+        averageMaterials: 0
+      };
+    }
+
+    // Transform database activities to the expected format
+    const allActivities = dbActivities.map(transformDatabaseActivity);
     
     const totalActivities = allActivities.length;
     
-    const moodCounts = Object.entries(expandedActivityDatabase).map(([mood, activities]) => ({
+    // Group by mood and count
+    const moodGroups = allActivities.reduce((acc, activity) => {
+      const mood = dbActivities.find(db => db.id === activity.id)?.mood || 'unknown';
+      if (!acc[mood]) acc[mood] = [];
+      acc[mood].push(activity);
+      return acc;
+    }, {} as Record<string, typeof allActivities>);
+
+    const moodCounts = Object.entries(moodGroups).map(([mood, activities]) => ({
       mood,
       count: activities.length,
       percentage: (activities.length / totalActivities) * 100
@@ -43,7 +66,7 @@ const ActivityStats = () => {
       averageSteps: Math.round(averageSteps),
       averageMaterials: Math.round(averageMaterials)
     };
-  }, []);
+  }, [dbActivities]);
 
   const moodEmojis = {
     sad: '😢',
@@ -61,6 +84,38 @@ const ActivityStats = () => {
     outdoor: '🌳',
     indoor: '🏠'
   };
+
+  if (isLoading) {
+    return (
+      <div className="space-y-6">
+        <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-lg p-6">
+          <div className="animate-pulse">
+            <div className="h-8 bg-gray-200 rounded w-64 mb-6"></div>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              {[...Array(4)].map((_, i) => (
+                <div key={i} className="text-center">
+                  <div className="h-8 bg-gray-200 rounded w-12 mx-auto mb-2"></div>
+                  <div className="h-4 bg-gray-200 rounded w-20 mx-auto"></div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </Card>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="space-y-6">
+        <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-lg p-6">
+          <div className="text-center text-red-600">
+            <p>Error loading activity statistics. Please try again later.</p>
+          </div>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -82,7 +137,7 @@ const ActivityStats = () => {
             <div className="font-poppins text-sm text-gray-600">Avg Materials</div>
           </div>
           <div className="text-center">
-            <div className="text-3xl font-baloo font-bold text-sunshine-yellow">6</div>
+            <div className="text-3xl font-baloo font-bold text-sunshine-yellow">{stats.moodCounts.length}</div>
             <div className="font-poppins text-sm text-gray-600">Mood Categories</div>
           </div>
         </div>
@@ -94,7 +149,7 @@ const ActivityStats = () => {
         <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
           {stats.moodCounts.map(({ mood, count, percentage }) => (
             <div key={mood} className="text-center p-4 bg-gray-50 rounded-lg">
-              <div className="text-2xl mb-2">{moodEmojis[mood as keyof typeof moodEmojis]}</div>
+              <div className="text-2xl mb-2">{moodEmojis[mood as keyof typeof moodEmojis] || '❓'}</div>
               <div className="font-baloo font-semibold text-lg capitalize">{mood}</div>
               <div className="font-poppins text-sm text-gray-600">{count} activities</div>
               <div className="font-poppins text-xs text-gray-500">{percentage.toFixed(1)}%</div>
@@ -133,7 +188,7 @@ const ActivityStats = () => {
             {Object.entries(stats.categoryCounts).map(([category, count]) => (
               <div key={category} className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <span className="text-xl">{categoryEmojis[category as keyof typeof categoryEmojis]}</span>
+                  <span className="text-xl">{categoryEmojis[category as keyof typeof categoryEmojis] || '📝'}</span>
                   <span className="font-poppins capitalize">{category}</span>
                 </div>
                 <div className="font-poppins text-sm text-gray-600">{count} activities</div>
