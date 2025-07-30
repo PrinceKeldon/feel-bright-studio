@@ -78,19 +78,24 @@ const ActivitySelector = ({ mood, onActivitySelect, selectedAge }: ActivitySelec
             Age Range
           </label>
           <div className="flex flex-wrap gap-2">
-            {['all', '5-7', '8-10', '5-10'].map((age) => (
+            {[
+              { id: 'all', label: 'All Ages' },
+              { id: '5-7', label: 'Ages 5-7' },
+              { id: '8-10', label: 'Ages 8-10' },
+              { id: '5-10', label: 'Ages 5-10' }
+            ].map((age) => (
               <Button
-                key={age}
-                variant={ageFilter === age ? "default" : "outline"}
+                key={age.id}
+                variant={ageFilter === age.id ? "default" : "outline"}
                 size="sm"
-                onClick={() => setAgeFilter(age as any)}
+                onClick={() => setAgeFilter(age.id as any)}
                 className={`font-poppins ${
-                  ageFilter === age 
+                  ageFilter === age.id 
                     ? 'bg-sky-blue hover:bg-sky-blue/90 text-white' 
                     : 'hover:bg-sky-blue/10'
                 }`}
               >
-                {age === 'all' ? 'All Ages' : `Ages ${age}`}
+                {age.label}
               </Button>
             ))}
           </div>
@@ -102,19 +107,24 @@ const ActivitySelector = ({ mood, onActivitySelect, selectedAge }: ActivitySelec
             Difficulty Level
           </label>
           <div className="flex flex-wrap gap-2">
-            {['all', 'easy', 'medium', 'hard'].map((difficulty) => (
+            {[
+              { id: 'all', label: 'All Levels' },
+              { id: 'easy', label: 'Easy' },
+              { id: 'medium', label: 'Medium' },
+              { id: 'hard', label: 'Hard' }
+            ].map((difficulty) => (
               <Button
-                key={difficulty}
-                variant={difficultyFilter === difficulty ? "default" : "outline"}
+                key={difficulty.id}
+                variant={difficultyFilter === difficulty.id ? "default" : "outline"}
                 size="sm"
-                onClick={() => setDifficultyFilter(difficulty as any)}
-                className={`font-poppins capitalize ${
-                  difficultyFilter === difficulty 
+                onClick={() => setDifficultyFilter(difficulty.id as any)}
+                className={`font-poppins ${
+                  difficultyFilter === difficulty.id 
                     ? 'bg-sky-blue hover:bg-sky-blue/90 text-white' 
                     : 'hover:bg-sky-blue/10'
                 }`}
               >
-                {difficulty === 'all' ? 'All Levels' : difficulty}
+                {difficulty.label}
               </Button>
             ))}
           </div>
@@ -126,19 +136,26 @@ const ActivitySelector = ({ mood, onActivitySelect, selectedAge }: ActivitySelec
             Activity Type
           </label>
           <div className="flex flex-wrap gap-2">
-            {['all', 'creative', 'physical', 'mindful', 'indoor', 'outdoor'].map((category) => (
+            {[
+              { id: 'all', label: 'All Types' },
+              { id: 'creative', label: 'Creative' },
+              { id: 'physical', label: 'Physical' },
+              { id: 'mindful', label: 'Mindful' },
+              { id: 'indoor', label: 'Indoor' },
+              { id: 'outdoor', label: 'Outdoor' }
+            ].map((category) => (
               <Button
-                key={category}
-                variant={categoryFilter === category ? "default" : "outline"}
+                key={category.id}
+                variant={categoryFilter === category.id ? "default" : "outline"}
                 size="sm"
-                onClick={() => setCategoryFilter(category as any)}
-                className={`font-poppins capitalize ${
-                  categoryFilter === category 
+                onClick={() => setCategoryFilter(category.id as any)}
+                className={`font-poppins ${
+                  categoryFilter === category.id 
                     ? 'bg-sky-blue hover:bg-sky-blue/90 text-white' 
                     : 'hover:bg-sky-blue/10'
                 }`}
               >
-                {category === 'all' ? 'All Types' : category}
+                {category.label}
               </Button>
             ))}
           </div>
