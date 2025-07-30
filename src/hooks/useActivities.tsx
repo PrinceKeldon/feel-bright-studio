@@ -8,6 +8,7 @@ export interface MaterialAlternative {
   alternatives: string[];
 }
 
+// Updated to match actual database schema with Json types
 export interface DatabaseActivity {
   id: string;
   title: string;
@@ -18,19 +19,16 @@ export interface DatabaseActivity {
   age_max: number;
   difficulty_level: number;
   duration_minutes: number;
-  materials: string[];
-  steps: string[];
-  categories: string[];
-  tags: string[];
+  materials: any; // Json type from database
+  steps: any; // Json type from database
+  categories: any; // Json type from database
+  tags: any; // Json type from database
   indoor: boolean;
   outdoor: boolean;
-  material_alternatives?: MaterialAlternative[];
+  material_alternatives?: any; // Json type from database
   emotional_goal?: string;
   image?: string;
-  supportive_messages?: {
-    encouragement: string;
-    validation: string;
-  };
+  supportive_messages?: any; // Json type from database
   created_at: string;
   updated_at: string;
 }
@@ -45,32 +43,40 @@ export const transformDatabaseActivity = (dbActivity: DatabaseActivity) => {
   
   let category: 'indoor' | 'outdoor' | 'creative' | 'physical' | 'mindful' = 'indoor';
   if (dbActivity.outdoor && !dbActivity.indoor) category = 'outdoor';
-  else if (dbActivity.categories.some(cat => cat.toLowerCase().includes('creative'))) category = 'creative';
-  else if (dbActivity.categories.some(cat => cat.toLowerCase().includes('physical'))) category = 'physical';
-  else if (dbActivity.categories.some(cat => cat.toLowerCase().includes('mindful'))) category = 'mindful';
+  else if (Array.isArray(dbActivity.categories) && dbActivity.categories.some((cat: string) => cat.toLowerCase().includes('creative'))) category = 'creative';
+  else if (Array.isArray(dbActivity.categories) && dbActivity.categories.some((cat: string) => cat.toLowerCase().includes('physical'))) category = 'physical';
+  else if (Array.isArray(dbActivity.categories) && dbActivity.categories.some((cat: string) => cat.toLowerCase().includes('mindful'))) category = 'mindful';
+
+  // Safely parse JSON fields with fallbacks
+  const materials = Array.isArray(dbActivity.materials) ? dbActivity.materials : [];
+  const steps = Array.isArray(dbActivity.steps) ? dbActivity.steps : [];
+  const tags = Array.isArray(dbActivity.tags) ? dbActivity.tags : [];
+  const materialAlternatives = Array.isArray(dbActivity.material_alternatives) ? 
+    dbActivity.material_alternatives.map((alt: any) => ({
+      original: alt.original || '',
+      alternatives: Array.isArray(alt.alternatives) ? alt.alternatives : [],
+      difficulty: 'easy' as const
+    })) : [];
 
   const transformedActivity = {
     id: dbActivity.id,
     title: dbActivity.title,
     description: dbActivity.description,
-    materials: Array.isArray(dbActivity.materials) ? dbActivity.materials : [],
-    materialAlternatives: (dbActivity.material_alternatives || []).map(alt => ({
-      original: alt.original,
-      alternatives: alt.alternatives,
-      difficulty: 'easy' as const
-    })),
-    steps: Array.isArray(dbActivity.steps) ? dbActivity.steps : [],
+    materials,
+    materialAlternatives,
+    steps,
     emotionalGoal: dbActivity.emotional_goal || 'Help manage emotions through engaging activity.',
     image: dbActivity.image || '/placeholder.svg',
     ageRange: ageRange as '5-7' | '8-10' | '5-10',
     difficulty: difficultyMap[dbActivity.difficulty_level as keyof typeof difficultyMap] || 'easy',
     estimatedTime: `${dbActivity.duration_minutes} minutes`,
     category: category,
-    tags: Array.isArray(dbActivity.tags) ? dbActivity.tags : [],
-    supportiveMessages: dbActivity.supportive_messages || {
-      encouragement: "You're doing great! This activity will help you feel better.",
-      validation: "It's okay to feel this way. You're taking good care of yourself."
-    }
+    tags,
+    supportiveMessages: (typeof dbActivity.supportive_messages === 'object' && dbActivity.supportive_messages) ? 
+      dbActivity.supportive_messages : {
+        encouragement: "You're doing great! This activity will help you feel better.",
+        validation: "It's okay to feel this way. You're taking good care of yourself."
+      }
   };
   
   console.log('Transformed activity:', transformedActivity.title, 'for category:', transformedActivity.category);
