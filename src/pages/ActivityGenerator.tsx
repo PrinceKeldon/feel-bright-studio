@@ -1,18 +1,26 @@
-
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { ArrowLeft, RefreshCw, Printer, Heart, Sparkles, ChevronDown, ChevronUp } from "lucide-react";
+import { ArrowLeft, RefreshCw, Printer, Heart, Sparkles, ChevronDown, ChevronUp, Star } from "lucide-react";
 import FloatingElements from "@/components/FloatingElements";
 import { ActivityPrompt, getActivitiesByMood } from "@/data/activityDatabase";
+import { useActivityHistory } from "@/hooks/useActivityHistory";
+import { useFavorites } from "@/hooks/useFavorites";
+import { useAuth } from "@/hooks/useAuth";
 
 const ActivityGenerator = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const { createHistoryEntry, updateHistoryEntry } = useActivityHistory();
+  const { addToFavorites, removeFromFavorites, isFavorite } = useFavorites();
   const [moodData, setMoodData] = useState<any>(null);
   const [activity, setActivity] = useState<ActivityPrompt | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
   const [showMaterialAlternatives, setShowMaterialAlternatives] = useState(false);
+  const [currentHistoryId, setCurrentHistoryId] = useState<string | null>(null);
+  const [isCompleted, setIsCompleted] = useState(false);
+  const [rating, setRating] = useState<number>(0);
 
   useEffect(() => {
     const storedMoodData = localStorage.getItem('moodData');
@@ -25,15 +33,33 @@ const ActivityGenerator = () => {
     }
   }, [navigate]);
 
-  const generateActivity = (primaryMood: string) => {
+  const generateActivity = async (primaryMood: string) => {
     setIsGenerating(true);
     
     // Simulate AI processing time
-    setTimeout(() => {
+    setTimeout(async () => {
       const activities = getActivitiesByMood(primaryMood);
       const randomActivity = activities[Math.floor(Math.random() * activities.length)];
       setActivity(randomActivity);
       setIsGenerating(false);
+      setIsCompleted(false);
+      setRating(0);
+      setCurrentHistoryId(null);
+
+      // Create history entry if user is authenticated and has a child profile
+      if (user && moodData?.childProfileId && randomActivity) {
+        const { data } = await createHistoryEntry({
+          child_profile_id: moodData.childProfileId,
+          activity_id: randomActivity.id,
+          activity_title: randomActivity.title,
+          mood_context: `${moodData.primaryMood}${moodData.subMoods?.length > 0 ? ` (${moodData.subMoods.join(', ')})` : ''}`,
+          completed: false
+        });
+
+        if (data) {
+          setCurrentHistoryId(data.id);
+        }
+      }
     }, 1500);
   };
 
@@ -45,6 +71,38 @@ const ActivityGenerator = () => {
 
   const handlePrint = () => {
     window.print();
+  };
+
+  const handleToggleFavorite = async () => {
+    if (!user || !moodData?.childProfileId || !activity) return;
+
+    const childId = moodData.childProfileId;
+    const activityId = activity.id;
+
+    if (isFavorite(childId, activityId)) {
+      await removeFromFavorites(childId, activityId);
+    } else {
+      await addToFavorites(childId, activityId);
+    }
+  };
+
+  const handleMarkCompleted = async () => {
+    if (!currentHistoryId) return;
+    
+    setIsCompleted(true);
+    await updateHistoryEntry(currentHistoryId, {
+      completed: true,
+      rating: rating > 0 ? rating : undefined
+    });
+  };
+
+  const handleRating = async (newRating: number) => {
+    setRating(newRating);
+    if (currentHistoryId) {
+      await updateHistoryEntry(currentHistoryId, {
+        rating: newRating
+      });
+    }
   };
 
   const getDifficultyColor = (difficulty: string) => {
@@ -126,8 +184,8 @@ const ActivityGenerator = () => {
               <h2 className="text-3xl font-baloo font-bold mb-2">{activity.title}</h2>
               <p className="text-lg font-poppins opacity-90 mb-4">{activity.description}</p>
               
-              {/* Activity Badges */}
-              <div className="flex justify-center gap-3 flex-wrap">
+              {/* Activity Badges and Actions */}
+              <div className="flex justify-center gap-3 flex-wrap mb-4">
                 <div className={`px-3 py-1 rounded-full text-sm font-poppins font-medium ${getDifficultyColor(activity.difficulty)}`}>
                   {activity.difficulty} level
                 </div>
@@ -138,9 +196,59 @@ const ActivityGenerator = () => {
                   Ages {activity.ageRange}
                 </div>
               </div>
+
+              {/* Favorite and Complete Actions */}
+              {user && moodData?.childProfileId && (
+                <div className="flex justify-center gap-4">
+                  <Button
+                    onClick={handleToggleFavorite}
+                    variant="ghost"
+                    className="text-white hover:bg-white/20"
+                  >
+                    <Heart className={`w-5 h-5 mr-2 ${isFavorite(moodData.childProfileId, activity.id) ? 'fill-current' : ''}`} />
+                    {isFavorite(moodData.childProfileId, activity.id) ? 'Favorited' : 'Add to Favorites'}
+                  </Button>
+                  
+                  {!isCompleted && (
+                    <Button
+                      onClick={handleMarkCompleted}
+                      variant="ghost"
+                      className="text-white hover:bg-white/20"
+                    >
+                      <Star className="w-5 h-5 mr-2" />
+                      Mark as Complete
+                    </Button>
+                  )}
+                </div>
+              )}
             </div>
 
             <div className="p-8">
+              {/* Completion Status and Rating */}
+              {user && moodData?.childProfileId && isCompleted && (
+                <Card className="bg-green-50 border-green-200 p-6 mb-8">
+                  <div className="text-center">
+                    <h3 className="font-baloo font-semibold text-lg mb-4 text-green-800">
+                      🎉 Great job completing this activity!
+                    </h3>
+                    <p className="font-poppins text-green-700 mb-4">How was it? Rate your experience:</p>
+                    <div className="flex justify-center gap-2">
+                      {[1, 2, 3, 4, 5].map((star) => (
+                        <Button
+                          key={star}
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleRating(star)}
+                          className="p-1"
+                        >
+                          <Star className={`w-6 h-6 ${rating >= star ? 'fill-yellow-400 text-yellow-400' : 'text-gray-300'}`} />
+                        </Button>
+                      ))}
+                    </div>
+                  </div>
+                </Card>
+              )}
+
               {/* Emotional Goal */}
               <Card className="bg-sunshine-yellow/10 border-sunshine-yellow/30 p-6 mb-8">
                 <div className="flex items-start gap-4">

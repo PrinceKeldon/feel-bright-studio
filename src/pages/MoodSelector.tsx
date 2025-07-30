@@ -1,16 +1,23 @@
-
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ArrowLeft, ArrowRight, Frown, Smile, Meh, Zap, Heart, Cloud } from "lucide-react";
 import FloatingElements from "@/components/FloatingElements";
+import { useMoodLogs } from "@/hooks/useMoodLogs";
+import { useChildProfiles } from "@/hooks/useChildProfiles";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useAuth } from "@/hooks/useAuth";
 
 const MoodSelector = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const { profiles } = useChildProfiles();
+  const { createMoodLog } = useMoodLogs();
+  const [selectedChildId, setSelectedChildId] = useState("");
   const [selectedPrimaryMood, setSelectedPrimaryMood] = useState("");
   const [selectedSubMoods, setSelectedSubMoods] = useState<string[]>([]);
-  const [step, setStep] = useState(1);
+  const [step, setStep] = useState(user ? 1 : 0); // Start with child selection if authenticated
 
   const primaryMoods = [
     { 
@@ -66,6 +73,12 @@ const MoodSelector = () => {
     frustrated: ["Something isn't fair", "I can't do something", "Someone upset me", "Things aren't going my way"]
   };
 
+  const handleChildSelect = () => {
+    if (selectedChildId) {
+      setStep(1);
+    }
+  };
+
   const handlePrimaryMoodSelect = (moodId: string) => {
     setSelectedPrimaryMood(moodId);
     setSelectedSubMoods([]);
@@ -80,13 +93,37 @@ const MoodSelector = () => {
     );
   };
 
-  const handleNext = () => {
+  const handleNext = async () => {
+    // Save mood log to database if authenticated
+    if (user && selectedChildId) {
+      const moodData = {
+        child_profile_id: selectedChildId,
+        mood: selectedPrimaryMood,
+        sub_mood: selectedSubMoods.join(', ') || undefined,
+      };
+
+      await createMoodLog(moodData);
+    }
+
     // Store mood data and navigate to activity generator
-    localStorage.setItem('moodData', JSON.stringify({
+    const moodDataForActivity = {
       primaryMood: selectedPrimaryMood,
-      subMoods: selectedSubMoods
-    }));
+      subMoods: selectedSubMoods,
+      childProfileId: selectedChildId || undefined
+    };
+    
+    localStorage.setItem('moodData', JSON.stringify(moodDataForActivity));
     navigate("/activity");
+  };
+
+  const handleBack = () => {
+    if (step === 2) {
+      setStep(1);
+    } else if (step === 1 && user) {
+      setStep(0);
+    } else {
+      navigate("/");
+    }
   };
 
   return (
@@ -97,7 +134,7 @@ const MoodSelector = () => {
       <header className="relative z-10 p-6 flex justify-between items-center">
         <Button 
           variant="ghost" 
-          onClick={() => step === 1 ? navigate("/") : setStep(1)}
+          onClick={handleBack}
           className="font-poppins hover:bg-white/50"
         >
           <ArrowLeft className="w-4 h-4 mr-2" />
@@ -108,7 +145,49 @@ const MoodSelector = () => {
       </header>
 
       <main className="relative z-10 px-6 py-8">
-        {step === 1 ? (
+        {step === 0 ? (
+          // Child selection step (only for authenticated users)
+          <div className="max-w-2xl mx-auto">
+            <div className="text-center mb-12">
+              <h2 className="text-3xl md:text-4xl font-baloo font-bold text-gray-800 mb-4">
+                Who's feeling these emotions today?
+              </h2>
+              <p className="text-lg font-poppins text-gray-600">
+                Choose the child profile to track their mood
+              </p>
+            </div>
+
+            <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-lg p-8">
+              <div className="space-y-6">
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-gray-700">Select Child</label>
+                  <Select value={selectedChildId} onValueChange={setSelectedChildId}>
+                    <SelectTrigger className="w-full">
+                      <SelectValue placeholder="Choose a child profile..." />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {profiles.map((profile) => (
+                        <SelectItem key={profile.id} value={profile.id}>
+                          {profile.name} ({profile.age} years old)
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <Button 
+                  onClick={handleChildSelect}
+                  disabled={!selectedChildId}
+                  size="lg"
+                  className="w-full bg-sky-blue hover:bg-sky-blue/90 text-white font-baloo text-xl px-8 py-4 rounded-full"
+                >
+                  Continue
+                  <ArrowRight className="w-5 h-5 ml-2" />
+                </Button>
+              </div>
+            </Card>
+          </div>
+        ) : step === 1 ? (
           <div className="max-w-4xl mx-auto">
             <div className="text-center mb-12">
               <h2 className="text-3xl md:text-4xl font-baloo font-bold text-gray-800 mb-4">
