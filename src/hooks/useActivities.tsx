@@ -1,0 +1,143 @@
+
+import { useState, useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
+
+export interface DatabaseActivity {
+  id: string;
+  title: string;
+  description: string;
+  mood: string;
+  sub_mood?: string;
+  age_min: number;
+  age_max: number;
+  difficulty_level: number;
+  duration_minutes: number;
+  materials: string[];
+  steps: string[];
+  categories: string[];
+  tags: string[];
+  indoor: boolean;
+  outdoor: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+// Transform database activity to match existing ActivityPrompt interface
+export const transformDatabaseActivity = (dbActivity: DatabaseActivity) => {
+  const difficultyMap = { 1: 'easy', 2: 'medium', 3: 'hard' } as const;
+  const ageRange = dbActivity.age_min === 5 && dbActivity.age_max === 7 ? '5-7' :
+                   dbActivity.age_min === 8 && dbActivity.age_max === 10 ? '8-10' : '5-10';
+  
+  let category: 'indoor' | 'outdoor' | 'creative' | 'physical' | 'mindful' = 'indoor';
+  if (dbActivity.outdoor) category = 'outdoor';
+  else if (dbActivity.categories.some(cat => cat.toLowerCase().includes('creative'))) category = 'creative';
+  else if (dbActivity.categories.some(cat => cat.toLowerCase().includes('physical'))) category = 'physical';
+  else if (dbActivity.categories.some(cat => cat.toLowerCase().includes('mindful'))) category = 'mindful';
+
+  return {
+    id: dbActivity.id,
+    title: dbActivity.title,
+    description: dbActivity.description,
+    materials: dbActivity.materials,
+    materialAlternatives: [], // Will be enhanced later
+    steps: dbActivity.steps,
+    emotionalGoal: `This activity helps with ${dbActivity.mood} feelings and promotes emotional regulation.`,
+    image: 'photo-1518495973542-4542c06a5843', // Default placeholder
+    ageRange: ageRange as '5-7' | '8-10' | '5-10',
+    difficulty: difficultyMap[dbActivity.difficulty_level as keyof typeof difficultyMap],
+    estimatedTime: `${dbActivity.duration_minutes} minutes`,
+    category: category,
+    tags: dbActivity.tags
+  };
+};
+
+export const useActivities = () => {
+  return useQuery({
+    queryKey: ['activities'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('activities')
+        .select('*')
+        .order('created_at', { ascending: true });
+
+      if (error) {
+        console.error('Error fetching activities:', error);
+        throw error;
+      }
+
+      return data as DatabaseActivity[];
+    }
+  });
+};
+
+export const useActivitiesByMood = (mood: string) => {
+  return useQuery({
+    queryKey: ['activities', 'mood', mood],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('activities')
+        .select('*')
+        .eq('mood', mood)
+        .order('difficulty_level', { ascending: true });
+
+      if (error) {
+        console.error('Error fetching activities by mood:', error);
+        throw error;
+      }
+
+      return (data as DatabaseActivity[]).map(transformDatabaseActivity);
+    }
+  });
+};
+
+export const useFilteredActivities = (filters: {
+  mood?: string;
+  ageRange?: '5-7' | '8-10' | '5-10';
+  difficulty?: 'easy' | 'medium' | 'hard';
+  category?: string;
+  indoor?: boolean;
+  outdoor?: boolean;
+}) => {
+  return useQuery({
+    queryKey: ['activities', 'filtered', filters],
+    queryFn: async () => {
+      let query = supabase.from('activities').select('*');
+
+      if (filters.mood) {
+        query = query.eq('mood', filters.mood);
+      }
+
+      if (filters.ageRange) {
+        if (filters.ageRange === '5-7') {
+          query = query.lte('age_min', 7).gte('age_max', 5);
+        } else if (filters.ageRange === '8-10') {
+          query = query.lte('age_min', 10).gte('age_max', 8);
+        }
+      }
+
+      if (filters.difficulty) {
+        const difficultyLevel = filters.difficulty === 'easy' ? 1 : 
+                               filters.difficulty === 'medium' ? 2 : 3;
+        query = query.eq('difficulty_level', difficultyLevel);
+      }
+
+      if (filters.indoor !== undefined) {
+        query = query.eq('indoor', filters.indoor);
+      }
+
+      if (filters.outdoor !== undefined) {
+        query = query.eq('outdoor', filters.outdoor);
+      }
+
+      const { data, error } = await query.order('difficulty_level', { ascending: true });
+
+      if (error) {
+        console.error('Error fetching filtered activities:', error);
+        throw error;
+      }
+
+      return (data as DatabaseActivity[]).map(transformDatabaseActivity);
+    }
+  });
+};

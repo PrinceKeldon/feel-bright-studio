@@ -3,10 +3,26 @@ import { useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Search, Filter, Grid, List } from "lucide-react";
+import { Search, Filter, Grid, List, Loader2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { expandedActivityDatabase, ActivityPrompt } from "@/data/activityDatabase";
+import { useActivities, transformDatabaseActivity } from "@/hooks/useActivities";
 import ActivityCard from "./ActivityCard";
+
+interface ActivityPrompt {
+  id: string;
+  title: string;
+  description: string;
+  materials: string[];
+  materialAlternatives: any[];
+  steps: string[];
+  emotionalGoal: string;
+  image: string;
+  ageRange: '5-7' | '8-10' | '5-10';
+  difficulty: 'easy' | 'medium' | 'hard';
+  estimatedTime: string;
+  category: 'indoor' | 'outdoor' | 'creative' | 'physical' | 'mindful';
+  tags: string[];
+}
 
 interface ActivityBrowserProps {
   onActivitySelect: (activity: ActivityPrompt) => void;
@@ -19,9 +35,12 @@ const ActivityBrowser = ({ onActivitySelect, selectedAge }: ActivityBrowserProps
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [sortBy, setSortBy] = useState<'difficulty' | 'time' | 'mood'>('mood');
 
-  const allActivities = Object.entries(expandedActivityDatabase).flatMap(([mood, activities]) => 
-    activities.map(activity => ({ ...activity, mood }))
-  );
+  const { data: rawActivities = [], isLoading, error } = useActivities();
+
+  const allActivities = rawActivities.map(activity => ({
+    ...transformDatabaseActivity(activity),
+    mood: activity.mood
+  }));
 
   const filteredActivities = allActivities.filter(activity => {
     const matchesSearch = searchTerm === "" || 
@@ -47,13 +66,17 @@ const ActivityBrowser = ({ onActivitySelect, selectedAge }: ActivityBrowserProps
     }
   });
 
+  const availableMoods = [...new Set(allActivities.map(activity => activity.mood))];
+
   const moodColors = {
     sad: 'bg-blue-200 text-blue-800',
     anxious: 'bg-purple-200 text-purple-800',
     excited: 'bg-yellow-200 text-yellow-800',
     bored: 'bg-gray-200 text-gray-800',
     happy: 'bg-green-200 text-green-800',
-    frustrated: 'bg-red-200 text-red-800'
+    frustrated: 'bg-red-200 text-red-800',
+    angry: 'bg-red-200 text-red-800',
+    scared: 'bg-purple-200 text-purple-800'
   };
 
   const moodEmojis = {
@@ -62,8 +85,32 @@ const ActivityBrowser = ({ onActivitySelect, selectedAge }: ActivityBrowserProps
     excited: '🤩',
     bored: '😐',
     happy: '😊',
-    frustrated: '😤'
+    frustrated: '😤',
+    angry: '😠',
+    scared: '😨'
   };
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center py-12">
+        <Loader2 className="w-8 h-8 animate-spin text-sky-blue" />
+        <span className="ml-2 font-poppins text-gray-600">Loading activities...</span>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-lg p-8 text-center">
+        <h3 className="font-baloo font-semibold text-xl text-gray-800 mb-2">
+          Oops! Something went wrong
+        </h3>
+        <p className="font-poppins text-gray-600">
+          We couldn't load the activities right now. Please try again later.
+        </p>
+      </Card>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -93,7 +140,7 @@ const ActivityBrowser = ({ onActivitySelect, selectedAge }: ActivityBrowserProps
             >
               All Moods
             </Button>
-            {Object.keys(expandedActivityDatabase).map(mood => (
+            {availableMoods.map(mood => (
               <Button
                 key={mood}
                 variant={selectedMood === mood ? "default" : "outline"}
@@ -163,7 +210,7 @@ const ActivityBrowser = ({ onActivitySelect, selectedAge }: ActivityBrowserProps
           <div key={activity.id} className="relative">
             {/* Mood Badge */}
             <Badge 
-              className={`absolute -top-2 -right-2 z-10 ${moodColors[activity.mood as keyof typeof moodColors]}`}
+              className={`absolute -top-2 -right-2 z-10 ${moodColors[activity.mood as keyof typeof moodColors] || 'bg-gray-200 text-gray-800'}`}
             >
               {moodEmojis[activity.mood as keyof typeof moodEmojis]} {activity.mood}
             </Badge>
@@ -178,7 +225,7 @@ const ActivityBrowser = ({ onActivitySelect, selectedAge }: ActivityBrowserProps
       </div>
 
       {/* No Results */}
-      {sortedActivities.length === 0 && (
+      {sortedActivities.length === 0 && !isLoading && (
         <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-lg p-8 text-center">
           <h3 className="font-baloo font-semibold text-xl text-gray-800 mb-2">
             No activities found

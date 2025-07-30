@@ -14,6 +14,66 @@ export type Database = {
   }
   public: {
     Tables: {
+      activities: {
+        Row: {
+          age_max: number
+          age_min: number
+          categories: Json
+          created_at: string
+          description: string
+          difficulty_level: number
+          duration_minutes: number
+          id: string
+          indoor: boolean
+          materials: Json
+          mood: string
+          outdoor: boolean
+          steps: Json
+          sub_mood: string | null
+          tags: Json
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          age_max?: number
+          age_min?: number
+          categories?: Json
+          created_at?: string
+          description: string
+          difficulty_level?: number
+          duration_minutes?: number
+          id?: string
+          indoor?: boolean
+          materials?: Json
+          mood: string
+          outdoor?: boolean
+          steps?: Json
+          sub_mood?: string | null
+          tags?: Json
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          age_max?: number
+          age_min?: number
+          categories?: Json
+          created_at?: string
+          description?: string
+          difficulty_level?: number
+          duration_minutes?: number
+          id?: string
+          indoor?: boolean
+          materials?: Json
+          mood?: string
+          outdoor?: boolean
+          steps?: Json
+          sub_mood?: string | null
+          tags?: Json
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       activity_history: {
         Row: {
           activity_id: string

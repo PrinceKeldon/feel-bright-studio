@@ -3,9 +3,25 @@ import { useState, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
-import { Users, Filter, RotateCcw } from "lucide-react";
-import { ActivityPrompt, getActivitiesByMood } from "@/data/activityDatabase";
+import { Users, Filter, RotateCcw, Loader2 } from "lucide-react";
+import { useActivitiesByMood } from "@/hooks/useActivities";
 import ActivityCard from "./ActivityCard";
+
+interface ActivityPrompt {
+  id: string;
+  title: string;
+  description: string;
+  materials: string[];
+  materialAlternatives: any[];
+  steps: string[];
+  emotionalGoal: string;
+  image: string;
+  ageRange: '5-7' | '8-10' | '5-10';
+  difficulty: 'easy' | 'medium' | 'hard';
+  estimatedTime: string;
+  category: 'indoor' | 'outdoor' | 'creative' | 'physical' | 'mindful';
+  tags: string[];
+}
 
 interface ActivitySelectorProps {
   mood: string;
@@ -18,7 +34,7 @@ const ActivitySelector = ({ mood, onActivitySelect, selectedAge }: ActivitySelec
   const [difficultyFilter, setDifficultyFilter] = useState<'easy' | 'medium' | 'hard' | 'all'>('all');
   const [categoryFilter, setCategoryFilter] = useState<'indoor' | 'outdoor' | 'creative' | 'physical' | 'mindful' | 'all'>('all');
 
-  const activities = getActivitiesByMood(mood);
+  const { data: activities = [], isLoading, error } = useActivitiesByMood(mood);
 
   const filteredActivities = useMemo(() => {
     return activities.filter(activity => {
@@ -43,6 +59,28 @@ const ActivitySelector = ({ mood, onActivitySelect, selectedAge }: ActivitySelec
     if (categoryFilter !== 'all') count++;
     return count;
   };
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center py-12">
+        <Loader2 className="w-8 h-8 animate-spin text-sky-blue" />
+        <span className="ml-2 font-poppins text-gray-600">Loading activities...</span>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-lg p-8 text-center">
+        <h3 className="font-baloo font-semibold text-xl text-gray-800 mb-2">
+          Oops! Something went wrong
+        </h3>
+        <p className="font-poppins text-gray-600">
+          We couldn't load the activities right now. Please try again later.
+        </p>
+      </Card>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -175,7 +213,7 @@ const ActivitySelector = ({ mood, onActivitySelect, selectedAge }: ActivitySelec
       </div>
 
       {/* No Results */}
-      {filteredActivities.length === 0 && (
+      {filteredActivities.length === 0 && !isLoading && (
         <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-lg p-8 text-center">
           <h3 className="font-baloo font-semibold text-xl text-gray-800 mb-2">
             No activities match your filters
