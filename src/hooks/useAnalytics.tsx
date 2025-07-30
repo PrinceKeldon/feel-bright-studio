@@ -33,20 +33,34 @@ export const useAnalytics = (childProfileId?: string, dateRange: number = 30) =>
       since.setDate(since.getDate() - dateRange);
       const sinceIso = since.toISOString();
 
-      // Build queries with optional child filter
-      const buildQuery = (table: string) => {
-        let query = supabase.from(table).select('*');
-        if (childProfileId) {
-          query = query.eq('child_profile_id', childProfileId);
-        }
-        return query.gte('created_at', sinceIso);
-      };
+      // Build separate queries for each table
+      let moodQuery = supabase
+        .from('mood_logs')
+        .select('*')
+        .gte('created_at', sinceIso);
+
+      let activityQuery = supabase
+        .from('activity_history')
+        .select('*')
+        .gte('created_at', sinceIso);
+
+      let favoritesQuery = supabase
+        .from('favorites')
+        .select('*')
+        .gte('created_at', sinceIso);
+
+      // Apply child filter if specified
+      if (childProfileId) {
+        moodQuery = moodQuery.eq('child_profile_id', childProfileId);
+        activityQuery = activityQuery.eq('child_profile_id', childProfileId);
+        favoritesQuery = favoritesQuery.eq('child_profile_id', childProfileId);
+      }
 
       // Fetch all data concurrently
       const [moodLogsResult, activityHistoryResult, favoritesResult] = await Promise.all([
-        buildQuery('mood_logs'),
-        buildQuery('activity_history'),
-        buildQuery('favorites')
+        moodQuery,
+        activityQuery,
+        favoritesQuery
       ]);
 
       if (moodLogsResult.error) throw moodLogsResult.error;
