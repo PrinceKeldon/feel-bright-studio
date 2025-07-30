@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
@@ -35,7 +34,15 @@ export const useChildProfiles = () => {
         .order('created_at', { ascending: true });
 
       if (error) throw error;
-      setProfiles(data || []);
+      
+      // Filter out profiles with invalid IDs to prevent Select.Item errors
+      const validProfiles = (data || []).filter(profile => 
+        profile.id && 
+        typeof profile.id === 'string' && 
+        profile.id.trim() !== ''
+      );
+      
+      setProfiles(validProfiles);
     } catch (error: any) {
       toast({
         title: "Error fetching profiles",
@@ -66,11 +73,14 @@ export const useChildProfiles = () => {
 
       if (error) throw error;
 
-      setProfiles(prev => [...prev, data]);
-      toast({
-        title: "Profile created",
-        description: `${profileData.name}'s profile has been created successfully.`,
-      });
+      // Only add to profiles if it has a valid ID
+      if (data && data.id && data.id.trim() !== '') {
+        setProfiles(prev => [...prev, data]);
+        toast({
+          title: "Profile created",
+          description: `${profileData.name}'s profile has been created successfully.`,
+        });
+      }
 
       return { data, error: null };
     } catch (error: any) {
@@ -94,14 +104,17 @@ export const useChildProfiles = () => {
 
       if (error) throw error;
 
-      setProfiles(prev => prev.map(profile => 
-        profile.id === id ? { ...profile, ...data } : profile
-      ));
+      // Only update if the returned data has a valid ID
+      if (data && data.id && data.id.trim() !== '') {
+        setProfiles(prev => prev.map(profile => 
+          profile.id === id ? { ...profile, ...data } : profile
+        ));
 
-      toast({
-        title: "Profile updated",
-        description: "The profile has been updated successfully.",
-      });
+        toast({
+          title: "Profile updated",
+          description: "The profile has been updated successfully.",
+        });
+      }
 
       return { data, error: null };
     } catch (error: any) {
