@@ -73,6 +73,15 @@ const ChildProfileCard = ({ profile, onEdit, onDelete }: ChildProfileCardProps) 
     });
   };
 
+  // Get the most recent activity date for display
+  const getRecentActivityDate = () => {
+    if (!analytics?.recentActivity || analytics.recentActivity.length === 0) return null;
+    const recentWithActivity = analytics.recentActivity
+      .filter(day => day.mood_count > 0 || day.activity_count > 0)
+      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+    return recentWithActivity.length > 0 ? recentWithActivity[0].date : null;
+  };
+
   return (
     <Card 
       className={`bg-white/90 backdrop-blur-sm border-0 shadow-lg p-6 transition-all duration-300 transform ${
@@ -156,12 +165,14 @@ const ChildProfileCard = ({ profile, onEdit, onDelete }: ChildProfileCardProps) 
           <div className="bg-gradient-to-r from-lavender-soft/20 to-mint-soft/20 p-4 rounded-xl border border-lavender-soft/30">
             <p className="text-sm font-poppins text-gray-600 flex items-center gap-2">
               <span className="text-lg">🎭</span>
-              Recent mood: <span className={`font-bold ${getMoodColor(analytics.moodTrends)}`}>
+              Most common mood: <span className={`font-bold ${getMoodColor(analytics.moodTrends)}`}>
                 {analytics.moodTrends[0].mood}
               </span>
-              <span className="text-xs text-gray-500">
-                ({formatDate(analytics.moodTrends[0].date)})
-              </span>
+              {getRecentActivityDate() && (
+                <span className="text-xs text-gray-500">
+                  (last activity: {formatDate(getRecentActivityDate()!)})
+                </span>
+              )}
             </p>
           </div>
         )}
