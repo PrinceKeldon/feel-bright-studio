@@ -108,9 +108,12 @@ const ChildProfileManager = () => {
             <SelectValue placeholder="Select age" />
           </SelectTrigger>
           <SelectContent>
-            {[5, 6, 7, 8, 9, 10].map(age => (
-              <SelectItem key={age} value={age.toString()}>{age} years old</SelectItem>
-            ))}
+            <SelectItem value="5">5 years old</SelectItem>
+            <SelectItem value="6">6 years old</SelectItem>
+            <SelectItem value="7">7 years old</SelectItem>
+            <SelectItem value="8">8 years old</SelectItem>
+            <SelectItem value="9">9 years old</SelectItem>
+            <SelectItem value="10">10 years old</SelectItem>
           </SelectContent>
         </Select>
       </div>
