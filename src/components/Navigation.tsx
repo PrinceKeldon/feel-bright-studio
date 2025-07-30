@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -14,10 +15,13 @@ import {
   LogIn,
   LogOut,
   User,
-  Settings
+  Settings,
+  Crown
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useChildProfiles } from "@/hooks/useChildProfiles";
+import { useSubscription } from "@/hooks/useSubscription";
+import SubscriptionStatus from "@/components/SubscriptionStatus";
 
 interface NavigationProps {
   userRole?: 'child' | 'caregiver' | null;
@@ -38,10 +42,12 @@ const Navigation = ({ userRole, isAuthenticated, showProfileCount = true }: Navi
   const location = useLocation();
   const { user, signOut } = useAuth();
   const { profiles } = useChildProfiles();
+  const { subscription, getRemainingPrompts } = useSubscription();
   const [isOpen, setIsOpen] = useState(false);
 
   // Use actual auth state if available, fallback to props
   const actuallyAuthenticated = user ? true : (isAuthenticated ?? false);
+  const remainingPrompts = getRemainingPrompts();
 
   const childNavItems: NavItem[] = [
     { path: "/", icon: Home, label: "Home", description: "Start your journey" },
@@ -126,6 +132,16 @@ const Navigation = ({ userRole, isAuthenticated, showProfileCount = true }: Navi
             
             {actuallyAuthenticated ? (
               <div className="flex items-center gap-3 ml-6 pl-6 border-l border-white/20">
+                {/* Subscription Status */}
+                <SubscriptionStatus />
+                
+                {/* Usage Indicator for Free Users */}
+                {subscription?.tier === 'free' && remainingPrompts !== -1 && (
+                  <div className="flex items-center gap-1 text-xs font-poppins text-gray-600">
+                    <span>{remainingPrompts} prompts left</span>
+                  </div>
+                )}
+                
                 <div className="flex items-center gap-2">
                   <Avatar className="w-9 h-9 border-2 border-white/30">
                     <AvatarFallback className="bg-sky-blue/20 text-sky-blue text-sm font-semibold">
@@ -153,15 +169,26 @@ const Navigation = ({ userRole, isAuthenticated, showProfileCount = true }: Navi
                 </Button>
               </div>
             ) : (
-              <Button
-                onClick={() => navigate("/auth")}
-                variant="ghost"
-                size="sm"
-                className="ml-6 pl-6 border-l border-white/20 text-gray-700 hover:text-gray-800 hover:bg-white/20 transition-all duration-200 font-poppins"
-              >
-                <LogIn className="w-4 h-4 mr-2" />
-                Sign In
-              </Button>
+              <div className="flex items-center gap-3 ml-6 pl-6 border-l border-white/20">
+                <Button
+                  onClick={() => navigate("/pricing")}
+                  variant="ghost"
+                  size="sm"
+                  className="text-coral-warm hover:text-coral-warm/80 hover:bg-coral-warm/10 transition-all duration-200 font-poppins"
+                >
+                  <Crown className="w-4 h-4 mr-2" />
+                  Start Free Trial
+                </Button>
+                <Button
+                  onClick={() => navigate("/auth")}
+                  variant="ghost"
+                  size="sm"
+                  className="text-gray-700 hover:text-gray-800 hover:bg-white/20 transition-all duration-200 font-poppins"
+                >
+                  <LogIn className="w-4 h-4 mr-2" />
+                  Sign In
+                </Button>
+              </div>
             )}
           </div>
 
@@ -207,6 +234,11 @@ const Navigation = ({ userRole, isAuthenticated, showProfileCount = true }: Navi
                           </div>
                         </div>
                         
+                        {/* Mobile Subscription Status */}
+                        <div className="p-3 bg-coral-warm/10 rounded-xl">
+                          <SubscriptionStatus />
+                        </div>
+                        
                         <div className="space-y-2">
                           <Button
                             onClick={() => {
@@ -233,16 +265,29 @@ const Navigation = ({ userRole, isAuthenticated, showProfileCount = true }: Navi
                         </div>
                       </>
                     ) : (
-                      <Button
-                        onClick={() => {
-                          navigate("/auth");
-                          setIsOpen(false);
-                        }}
-                        className="w-full bg-sky-blue hover:bg-sky-blue/90 text-white font-poppins"
-                      >
-                        <LogIn className="w-4 h-4 mr-2" />
-                        Sign In
-                      </Button>
+                      <div className="space-y-2">
+                        <Button
+                          onClick={() => {
+                            navigate("/pricing");
+                            setIsOpen(false);
+                          }}
+                          className="w-full bg-coral-warm hover:bg-coral-warm/90 text-white font-poppins"
+                        >
+                          <Crown className="w-4 h-4 mr-2" />
+                          Start Free Trial
+                        </Button>
+                        <Button
+                          onClick={() => {
+                            navigate("/auth");
+                            setIsOpen(false);
+                          }}
+                          variant="outline"
+                          className="w-full font-poppins"
+                        >
+                          <LogIn className="w-4 h-4 mr-2" />
+                          Sign In
+                        </Button>
+                      </div>
                     )}
                   </div>
                 </div>

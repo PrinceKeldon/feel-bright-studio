@@ -1,18 +1,31 @@
-
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Sparkles, Heart, Users, BookOpen, Star, Shield, LogIn } from "lucide-react";
+import { Sparkles, Heart, Users, BookOpen, Star, Shield, LogIn, Crown, Zap, Clock } from "lucide-react";
 import MascotWizard from "@/components/MascotWizard";
 import FloatingElements from "@/components/FloatingElements";
 import Navigation from "@/components/Navigation";
+import SignupPrompt from "@/components/SignupPrompt";
 import { useAuth } from "@/hooks/useAuth";
+import { useSubscription } from "@/hooks/useSubscription";
+import { useAnonymousUsage } from "@/hooks/useAnonymousUsage";
 
 const Index = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { subscription, isTrialActive, getTrialDaysRemaining, getRemainingPrompts } = useSubscription();
+  const { usage, shouldShowSignupPrompt, getDaysUsing } = useAnonymousUsage();
   const [userRole] = useState<'child' | 'caregiver' | null>(null);
+  const [showSignupPrompt, setShowSignupPrompt] = useState(false);
+
+  // Check if we should show signup prompt for anonymous users
+  useEffect(() => {
+    if (!user && shouldShowSignupPrompt()) {
+      const timer = setTimeout(() => setShowSignupPrompt(true), 2000);
+      return () => clearTimeout(timer);
+    }
+  }, [user, shouldShowSignupPrompt]);
 
   const handleGetStarted = () => {
     navigate("/mood-selector");
@@ -25,6 +38,14 @@ const Index = () => {
   const handleDashboard = () => {
     navigate("/dashboard");
   };
+
+  const handleStartTrial = () => {
+    navigate("/auth");
+  };
+
+  const trialActive = isTrialActive();
+  const trialDaysLeft = getTrialDaysRemaining();
+  const remainingPrompts = getRemainingPrompts();
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-baby-blue via-lavender-soft to-mint-soft relative overflow-hidden">
@@ -66,7 +87,81 @@ const Index = () => {
             </p>
           </div>
 
-          {/* Caregiver Section */}
+          {/* Enhanced Value Proposition for Authenticated Users */}
+          {user && (
+            <Card className="bg-gradient-to-r from-coral-warm/10 to-sky-blue/10 border-coral-warm/20 p-6 max-w-2xl mx-auto mt-8">
+              <div className="text-center space-y-4">
+                <h3 className="font-baloo font-semibold text-xl text-gray-800 flex items-center justify-center gap-2">
+                  <Crown className="w-5 h-5 text-coral-warm" />
+                  Welcome back to WonderWiz!
+                </h3>
+                
+                {subscription?.tier === 'free' ? (
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-center gap-4 text-sm font-poppins">
+                      <div className="flex items-center gap-1">
+                        <Zap className="w-4 h-4 text-coral-warm" />
+                        <span>Daily prompts: {remainingPrompts === -1 ? 'Unlimited' : remainingPrompts}</span>
+                      </div>
+                    </div>
+                    
+                    {remainingPrompts === 0 ? (
+                      <div className="space-y-2">
+                        <p className="text-coral-warm font-poppins font-medium">
+                          You've used your daily prompt! 
+                        </p>
+                        <Button 
+                          onClick={() => navigate('/pricing')}
+                          className="bg-coral-warm hover:bg-coral-warm/90 text-white font-baloo"
+                        >
+                          <Crown className="w-4 h-4 mr-2" />
+                          Start 14-Day Free Trial
+                        </Button>
+                      </div>
+                    ) : (
+                      <Button 
+                        onClick={() => navigate('/pricing')}
+                        variant="outline"
+                        className="border-coral-warm text-coral-warm hover:bg-coral-warm/10 font-baloo"
+                      >
+                        <Crown className="w-4 h-4 mr-2" />
+                        Unlock Unlimited Activities
+                      </Button>
+                    )}
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-center gap-2">
+                      <Badge className="bg-coral-warm/20 text-coral-warm border-coral-warm/30">
+                        {subscription?.tier === 'wonder' ? 'Wonder Plan' : 'Wonder+ Plan'}
+                      </Badge>
+                      {trialActive && (
+                        <Badge variant="outline" className="border-sunshine-yellow text-sunshine-yellow">
+                          <Clock className="w-3 h-3 mr-1" />
+                          Trial: {trialDaysLeft} days left
+                        </Badge>
+                      )}
+                    </div>
+                    
+                    <p className="font-poppins text-gray-600">
+                      Enjoy unlimited activities and premium features!
+                    </p>
+                    
+                    {trialActive && trialDaysLeft <= 3 && (
+                      <Button 
+                        onClick={() => navigate('/pricing')}
+                        className="bg-coral-warm hover:bg-coral-warm/90 text-white font-baloo"
+                      >
+                        Upgrade to Continue
+                      </Button>
+                    )}
+                  </div>
+                )}
+              </div>
+            </Card>
+          )}
+
+          {/* Caregiver Section - Enhanced for Non-Users */}
           <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-lg p-6 max-w-2xl mx-auto mt-8">
             <div className="flex items-center justify-between">
               <div className="text-left">
@@ -75,12 +170,16 @@ const Index = () => {
                   For Parents & Educators
                 </h3>
                 <p className="font-poppins text-sm text-gray-600 mb-4">
-                  Track mood patterns, save favorites, and get insights with a free caregiver account
+                  {user ? (
+                    "Track mood patterns, save favorites, and get insights with your account"
+                  ) : (
+                    "Sign up for free and get a 14-day Wonder Plan trial with unlimited prompts!"
+                  )}
                 </p>
                 <div className="flex flex-wrap gap-2 text-xs">
                   <span className="px-2 py-1 bg-sage-green/20 text-sage-green rounded-full">COPPA Compliant</span>
                   <span className="px-2 py-1 bg-sky-blue/20 text-sky-blue rounded-full">Child Privacy First</span>
-                  <span className="px-2 py-1 bg-coral-warm/20 text-coral-warm rounded-full">Free Forever</span>
+                  <span className="px-2 py-1 bg-coral-warm/20 text-coral-warm rounded-full">14-Day Free Trial</span>
                 </div>
               </div>
               <div className="ml-4">
@@ -90,10 +189,16 @@ const Index = () => {
                     My Dashboard
                   </Button>
                 ) : (
-                  <Button onClick={handleCaregiverLogin} variant="outline" className="bg-white font-baloo">
-                    <LogIn className="w-4 h-4 mr-2" />
-                    Sign In
-                  </Button>
+                  <div className="space-y-2">
+                    <Button onClick={handleStartTrial} className="bg-coral-warm hover:bg-coral-warm/90 text-white font-baloo">
+                      <Crown className="w-4 h-4 mr-2" />
+                      Start Free Trial
+                    </Button>
+                    <Button onClick={handleCaregiverLogin} variant="outline" className="bg-white font-baloo text-sm">
+                      <LogIn className="w-4 h-4 mr-2" />
+                      Sign In
+                    </Button>
+                  </div>
                 )}
               </div>
             </div>
@@ -150,6 +255,17 @@ const Index = () => {
             </div>
           </div>
         </div>
+
+        {/* Anonymous User Signup Prompt */}
+        {!user && showSignupPrompt && (
+          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+            <SignupPrompt 
+              usage={usage}
+              daysUsing={getDaysUsing()}
+              onClose={() => setShowSignupPrompt(false)}
+            />
+          </div>
+        )}
       </main>
     </div>
   );
