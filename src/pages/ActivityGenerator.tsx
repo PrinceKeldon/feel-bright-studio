@@ -278,6 +278,7 @@ const ActivityGenerator = () => {
               isFavorite={user && defaultChildProfile ? isFavorite(defaultChildProfile.id, currentActivity.id) : false}
               isCompleted={isCompleted}
               canShuffle={canGenerateNew}
+              childProfileId={defaultChildProfile?.id}
             />
           </div>
 

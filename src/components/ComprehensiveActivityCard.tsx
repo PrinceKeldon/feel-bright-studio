@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -14,9 +13,15 @@ import {
   Star,
   ChevronDown,
   ChevronUp,
-  HelpCircle
+  HelpCircle,
+  Download,
+  FileText
 } from "lucide-react";
-import { useToast } from "@/components/ui/use-toast";
+import { useToast } from "@/hooks/use-toast";
+import { exportActivityCardToPDF } from "@/utils/pdfExport";
+import CaregiverNotes from "./CaregiverNotes";
+import { useCaregiverNotes } from "@/hooks/useCaregiverNotes";
+import { useAuth } from "@/hooks/useAuth";
 
 interface MaterialAlternative {
   original: string;
@@ -61,10 +66,21 @@ const ComprehensiveActivityCard = ({
   onComplete,
   isFavorite,
   isCompleted,
-  canShuffle
-}: ComprehensiveActivityCardProps) => {
+  canShuffle,
+  childProfileId
+}: ComprehensiveActivityCardProps & { childProfileId?: string }) => {
   const [showAlternatives, setShowAlternatives] = useState(false);
+  const [showCaregiverNotes, setShowCaregiverNotes] = useState(false);
+  const [exportingPDF, setExportingPDF] = useState(false);
   const { toast } = useToast();
+  const { user } = useAuth();
+
+  const {
+    notes: caregiverNotes,
+    createNote,
+    updateNote,
+    deleteNote
+  } = useCaregiverNotes(activity.id, childProfileId);
 
   const difficultyColors = {
     easy: 'bg-green-100 text-green-800',
@@ -80,8 +96,44 @@ const ComprehensiveActivityCard = ({
     mindful: '🧘'
   };
 
+  const handleExportPDF = async () => {
+    setExportingPDF(true);
+    try {
+      await exportActivityCardToPDF(activity.title, `activity-card-${activity.id}`);
+      toast({
+        title: "PDF exported successfully!",
+        description: "Your activity card has been downloaded as a PDF.",
+      });
+    } catch (error) {
+      toast({
+        title: "Export failed",
+        description: "There was an error exporting the PDF. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setExportingPDF(false);
+    }
+  };
+
+  const handleSaveNote = async (noteText: string, rating: number) => {
+    if (!childProfileId) return;
+    await createNote({
+      activity_id: activity.id,
+      child_profile_id: childProfileId,
+      note_text: noteText,
+      effectiveness_rating: rating
+    });
+  };
+
+  const handleUpdateNote = async (noteId: string, noteText: string, rating: number) => {
+    await updateNote(noteId, {
+      note_text: noteText,
+      effectiveness_rating: rating
+    });
+  };
+
   return (
-    <Card className="bg-white/90 backdrop-blur-sm border-0 shadow-xl overflow-hidden">
+    <Card className="bg-white/90 backdrop-blur-sm border-0 shadow-xl overflow-hidden" id={`activity-card-${activity.id}`}>
       {/* Activity Header */}
       <div className="bg-gradient-to-r from-sky-blue to-lavender-soft p-6 text-white relative">
         <div className="flex justify-between items-start mb-4">
@@ -107,7 +159,16 @@ const ComprehensiveActivityCard = ({
             </div>
           </div>
           
-          <div className="flex gap-2">
+          <div className="flex gap-2" data-export-hide>
+            <Button
+              onClick={handleExportPDF}
+              variant="ghost"
+              className="text-white hover:bg-white/20"
+              disabled={exportingPDF}
+            >
+              <Download className="w-4 h-4" />
+            </Button>
+            
             <Button
               onClick={onFavorite}
               variant="ghost"
@@ -204,6 +265,38 @@ const ComprehensiveActivityCard = ({
             ))}
           </div>
         </div>
+
+        {/* Caregiver Notes Section - Only show for authenticated users */}
+        {user && childProfileId && (
+          <div data-export-hide>
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="font-baloo font-semibold text-lg text-gray-800 flex items-center gap-2">
+                <FileText className="w-5 h-5 text-blue-600" />
+                Caregiver Notes
+              </h3>
+              <Button
+                onClick={() => setShowCaregiverNotes(!showCaregiverNotes)}
+                variant="outline"
+                size="sm"
+                className="text-blue-600 border-blue-600 hover:bg-blue-50"
+              >
+                {showCaregiverNotes ? 'Hide Notes' : 'Add Notes'}
+                {showCaregiverNotes ? <ChevronUp className="w-4 h-4 ml-1" /> : <ChevronDown className="w-4 h-4 ml-1" />}
+              </Button>
+            </div>
+            
+            {showCaregiverNotes && (
+              <CaregiverNotes
+                activityId={activity.id}
+                childProfileId={childProfileId}
+                existingNotes={caregiverNotes}
+                onSaveNote={handleSaveNote}
+                onUpdateNote={handleUpdateNote}
+                onDeleteNote={deleteNote}
+              />
+            )}
+          </div>
+        )}
 
         {/* Encouragement Message */}
         <div className="bg-gradient-to-r from-amber-50 to-orange-50 p-4 rounded-lg border border-amber-200">

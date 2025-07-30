@@ -1,232 +1,198 @@
-
-import { useState } from "react";
-import { Card } from "@/components/ui/card";
+import React, { useState, useEffect } from 'react';
+import { Card, CardContent } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useAnalytics } from "@/hooks/useAnalytics";
-import { useChildProfiles } from "@/hooks/useChildProfiles";
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer, PieChart, Pie, Cell, LineChart, Line } from "recharts";
-import { TrendingUp, Heart, Calendar, Star } from "lucide-react";
+import { useToast } from "@/components/ui/use-toast";
+import { useAnalytics } from '@/hooks/useAnalytics';
+import { ChildProfile } from '@/hooks/useChildProfiles';
+import { AnalyticsData } from '@/hooks/useAnalytics';
+import { Button } from '@/components/ui/button';
+import { exportAnalyticsReportToPDF } from "@/utils/pdfExport";
+import { Download } from "lucide-react";
 
-const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884D8'];
+interface CaregiverAnalyticsProps {
+  childProfile: ChildProfile;
+}
 
-const CaregiverAnalytics = () => {
-  const { profiles } = useChildProfiles();
-  const [selectedChildId, setSelectedChildId] = useState<string>("all");
+const CaregiverAnalytics = ({ childProfile }: CaregiverAnalyticsProps) => {
   const [dateRange, setDateRange] = useState<number>(30);
-  const { analytics, loading } = useAnalytics(selectedChildId === "all" ? undefined : selectedChildId, dateRange);
+  const { analytics, loading, refetch } = useAnalytics(childProfile.id, dateRange);
+  const { toast } = useToast();
+  const [exportingPDF, setExportingPDF] = useState(false);
 
-  const selectedChild = profiles.find(p => p.id === selectedChildId);
+  useEffect(() => {
+    refetch();
+  }, [dateRange, refetch]);
+
+  const handleDateRangeChange = (value: string) => {
+    setDateRange(parseInt(value));
+  };
+
+  const handleExportReport = async () => {
+    if (!analytics) return;
+    
+    setExportingPDF(true);
+    try {
+      await exportAnalyticsReportToPDF(childProfile.name, analytics);
+      toast({
+        title: "Report exported successfully!",
+        description: `${childProfile.name}'s activity report has been downloaded as a PDF.`,
+      });
+    } catch (error) {
+      toast({
+        title: "Export failed",
+        description: "There was an error exporting the report. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setExportingPDF(false);
+    }
+  };
 
   if (loading) {
-    return (
-      <div className="space-y-6">
-        <div className="animate-pulse">
-          <div className="h-8 bg-gray-200 rounded w-1/3 mb-4"></div>
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-            {Array(4).fill(null).map((_, i) => (
-              <div key={i} className="h-32 bg-gray-200 rounded"></div>
-            ))}
-          </div>
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            <div className="h-64 bg-gray-200 rounded"></div>
-            <div className="h-64 bg-gray-200 rounded"></div>
-          </div>
-        </div>
-      </div>
-    );
+    return <p>Loading analytics...</p>;
+  }
+
+  if (!analytics) {
+    return <p>No analytics data available for this child.</p>;
   }
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <h3 className="text-2xl font-baloo font-bold text-gray-800">Analytics & Insights</h3>
-        <div className="flex gap-4">
-          <Select value={selectedChildId} onValueChange={setSelectedChildId}>
-            <SelectTrigger className="w-48">
-              <SelectValue placeholder="All children" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All children</SelectItem>
-              {profiles.map((profile) => (
-                <SelectItem key={profile.id} value={profile.id}>
-                  {profile.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          
-          <Select value={dateRange.toString()} onValueChange={(value) => setDateRange(parseInt(value))}>
-            <SelectTrigger className="w-32">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="7">7 days</SelectItem>
-              <SelectItem value="30">30 days</SelectItem>
-              <SelectItem value="90">90 days</SelectItem>
-            </SelectContent>
-          </Select>
+      {/* Header with Export Button */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-2xl font-baloo font-bold text-gray-800">
+            {childProfile.name}'s Activity Insights
+          </h2>
+          <p className="font-poppins text-gray-600">
+            Track mood patterns and activity preferences over the last {dateRange} days
+          </p>
         </div>
+        
+        <Button
+          onClick={handleExportReport}
+          disabled={exportingPDF || !analytics}
+          className="bg-sky-blue hover:bg-sky-blue/90 text-white"
+        >
+          <Download className="w-4 h-4 mr-2" />
+          {exportingPDF ? 'Exporting...' : 'Export PDF Report'}
+        </Button>
       </div>
 
-      {selectedChild && selectedChildId !== "all" && (
-        <div className="text-center mb-6">
-          <h4 className="text-lg font-poppins text-gray-600">
-            Showing data for <span className="font-semibold text-sky-blue">{selectedChild.name}</span>
-          </h4>
-        </div>
-      )}
+      {/* Date Range Selector */}
+      <div className="mb-4">
+        <Label htmlFor="dateRange" className="block text-sm font-medium text-gray-700">
+          Date Range
+        </Label>
+        <Select onValueChange={handleDateRangeChange}>
+          <SelectTrigger className="w-[180px]">
+            <SelectValue placeholder="Select date range" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="7">Last 7 Days</SelectItem>
+            <SelectItem value="30">Last 30 Days</SelectItem>
+            <SelectItem value="90">Last 90 Days</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
 
-      {/* Summary Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-        <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-lg p-6">
-          <div className="flex items-center gap-3">
-            <Heart className="w-8 h-8 text-coral-warm" />
-            <div>
-              <p className="text-2xl font-baloo font-bold text-gray-800">{analytics?.totalMoodLogs || 0}</p>
-              <p className="text-sm font-poppins text-gray-600">Mood Logs</p>
-            </div>
-          </div>
+      {/* Summary Statistics */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <Card>
+          <CardContent className="text-center">
+            <div className="text-3xl font-bold text-sky-blue">{analytics.totalMoodLogs}</div>
+            <div className="text-sm text-gray-600">Total Mood Logs</div>
+          </CardContent>
         </Card>
-        
-        <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-lg p-6">
-          <div className="flex items-center gap-3">
-            <Star className="w-8 h-8 text-sunshine-yellow" />
-            <div>
-              <p className="text-2xl font-baloo font-bold text-gray-800">{analytics?.totalActivitiesCompleted || 0}</p>
-              <p className="text-sm font-poppins text-gray-600">Activities Completed</p>
-            </div>
-          </div>
+        <Card>
+          <CardContent className="text-center">
+            <div className="text-3xl font-bold text-sage-green">{analytics.totalActivitiesCompleted}</div>
+            <div className="text-sm text-gray-600">Activities Completed</div>
+          </CardContent>
         </Card>
-        
-        <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-lg p-6">
-          <div className="flex items-center gap-3">
-            <Heart className="w-8 h-8 text-coral-warm fill-current" />
-            <div>
-              <p className="text-2xl font-baloo font-bold text-gray-800">{analytics?.totalFavorites || 0}</p>
-              <p className="text-sm font-poppins text-gray-600">Favorite Activities</p>
-            </div>
-          </div>
-        </Card>
-        
-        <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-lg p-6">
-          <div className="flex items-center gap-3">
-            <TrendingUp className="w-8 h-8 text-sage-green" />
-            <div>
-              <p className="text-2xl font-baloo font-bold text-gray-800">
-                {analytics?.recentActivity?.reduce((sum, day) => sum + day.activity_count, 0) || 0}
-              </p>
-              <p className="text-sm font-poppins text-gray-600">Week's Activities</p>
-            </div>
-          </div>
+        <Card>
+          <CardContent className="text-center">
+            <div className="text-3xl font-bold text-coral-warm">{analytics.totalFavorites}</div>
+            <div className="text-sm text-gray-600">Favorites</div>
+          </CardContent>
         </Card>
       </div>
 
-      {/* Charts */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        {/* Mood Trends */}
-        <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-lg p-6">
-          <h4 className="text-lg font-baloo font-semibold mb-4">Most Common Moods</h4>
-          {analytics?.moodTrends && analytics.moodTrends.length > 0 ? (
-            <ResponsiveContainer width="100%" height={250}>
-              <PieChart>
-                <Pie
-                  data={analytics.moodTrends}
-                  cx="50%"
-                  cy="50%"
-                  outerRadius={80}
-                  fill="#8884d8"
-                  dataKey="count"
-                  label={({ mood, count }) => `${mood}: ${count}`}
-                >
-                  {analytics.moodTrends.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                  ))}
-                </Pie>
-              </PieChart>
-            </ResponsiveContainer>
-          ) : (
-            <p className="text-center text-gray-500 py-8">No mood data available</p>
-          )}
-        </Card>
-
-        {/* Activity Trends */}
-        <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-lg p-6">
-          <h4 className="text-lg font-baloo font-semibold mb-4">Popular Activities</h4>
-          {analytics?.activityTrends && analytics.activityTrends.length > 0 ? (
-            <ResponsiveContainer width="100%" height={250}>
-              <BarChart data={analytics.activityTrends}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis 
-                  dataKey="activity_title" 
-                  angle={-45}
-                  textAnchor="end"
-                  height={80}
-                  fontSize={12}
-                />
-                <YAxis />
-                <Bar dataKey="count" fill="#0088FE" />
-              </BarChart>
-            </ResponsiveContainer>
-          ) : (
-            <p className="text-center text-gray-500 py-8">No activity data available</p>
-          )}
-        </Card>
-      </div>
-
-      {/* Recent Activity Timeline */}
-      <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-lg p-6">
-        <h4 className="text-lg font-baloo font-semibold mb-4">Activity Over Time (Last 7 Days)</h4>
-        {analytics?.recentActivity && analytics.recentActivity.length > 0 ? (
-          <ResponsiveContainer width="100%" height={200}>
-            <LineChart data={analytics.recentActivity}>
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis 
-                dataKey="date" 
-                tickFormatter={(value) => new Date(value).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
-              />
-              <YAxis />
-              <Line 
-                type="monotone" 
-                dataKey="mood_count" 
-                stroke="#FF8042" 
-                strokeWidth={2}
-                name="Moods"
-              />
-              <Line 
-                type="monotone" 
-                dataKey="activity_count" 
-                stroke="#00C49F" 
-                strokeWidth={2}
-                name="Activities"
-              />
-            </LineChart>
-          </ResponsiveContainer>
+      {/* Mood Trends */}
+      <div className="mb-6">
+        <h3 className="text-xl font-baloo font-semibold text-gray-800 mb-3">
+          Mood Trends
+        </h3>
+        {analytics.moodTrends.length > 0 ? (
+          <ul className="list-disc pl-5">
+            {analytics.moodTrends.map((trend) => (
+              <li key={trend.mood} className="font-poppins text-gray-700">
+                {trend.mood}: {trend.count} times
+              </li>
+            ))}
+          </ul>
         ) : (
-          <p className="text-center text-gray-500 py-8">No recent activity data available</p>
+          <p className="font-poppins text-gray-600">No mood data available.</p>
         )}
-      </Card>
+      </div>
 
-      {/* Insights */}
-      <Card className="bg-gradient-to-r from-lavender-soft to-mint-soft p-6">
-        <h4 className="text-lg font-baloo font-semibold mb-4">💡 Insights & Recommendations</h4>
-        <div className="space-y-3">
-          {analytics?.moodTrends && analytics.moodTrends.length > 0 && (
-            <p className="font-poppins text-gray-700">
-              <strong>Most frequent mood:</strong> {analytics.moodTrends[0].mood} ({analytics.moodTrends[0].count} times)
-            </p>
-          )}
-          {analytics?.activityTrends && analytics.activityTrends.length > 0 && (
-            <p className="font-poppins text-gray-700">
-              <strong>Favorite activity:</strong> {analytics.activityTrends[0].activity_title} (completed {analytics.activityTrends[0].count} times)
-            </p>
-          )}
-          {analytics && analytics.totalActivitiesCompleted > 5 && (
-            <p className="font-poppins text-gray-700">
-              🎉 Great progress! This child has completed {analytics.totalActivitiesCompleted} activities. Keep encouraging this emotional growth!
-            </p>
-          )}
+      {/* Activity Trends */}
+      <div className="mb-6">
+        <h3 className="text-xl font-baloo font-semibold text-gray-800 mb-3">
+          Favorite Activities
+        </h3>
+        {analytics.activityTrends.length > 0 ? (
+          <ul className="list-disc pl-5">
+            {analytics.activityTrends.map((trend) => (
+              <li key={trend.activity_title} className="font-poppins text-gray-700">
+                {trend.activity_title}: {trend.count} times
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="font-poppins text-gray-600">No activity data available.</p>
+        )}
+      </div>
+
+      {/* Recent Activity */}
+      <div>
+        <h3 className="text-xl font-baloo font-semibold text-gray-800 mb-3">
+          Recent Activity (Last 7 Days)
+        </h3>
+        <div className="overflow-x-auto">
+          <table className="min-w-full leading-normal">
+            <thead>
+              <tr>
+                <th className="px-5 py-3 border-b-2 border-gray-200 bg-gray-100 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                  Date
+                </th>
+                <th className="px-5 py-3 border-b-2 border-gray-200 bg-gray-100 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                  Mood Logs
+                </th>
+                <th className="px-5 py-3 border-b-2 border-gray-200 bg-gray-100 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                  Activities Completed
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {analytics.recentActivity.map((item) => (
+                <tr key={item.date}>
+                  <td className="px-5 py-5 border-b border-gray-200 bg-white text-sm">
+                    <p className="text-gray-900 whitespace-no-wrap">{item.date}</p>
+                  </td>
+                  <td className="px-5 py-5 border-b border-gray-200 bg-white text-sm">
+                    <p className="text-gray-900 whitespace-no-wrap">{item.mood_count}</p>
+                  </td>
+                  <td className="px-5 py-5 border-b border-gray-200 bg-white text-sm">
+                    <p className="text-gray-900 whitespace-no-wrap">{item.activity_count}</p>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
-      </Card>
+      </div>
     </div>
   );
 };
