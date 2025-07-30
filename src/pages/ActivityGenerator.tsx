@@ -10,31 +10,12 @@ import MascotWizard from "@/components/MascotWizard";
 import BreadcrumbNav from "@/components/ui/breadcrumb-nav";
 import ComprehensiveActivityCard from "@/components/ComprehensiveActivityCard";
 import { useActivitiesByMood } from "@/hooks/useActivities";
+import { useIntelligentActivitySelection } from "@/hooks/useIntelligentActivitySelection";
 import { useFavorites } from "@/hooks/useFavorites";
 import { useActivityHistory } from "@/hooks/useActivityHistory";
 import { useMoodLogs } from "@/hooks/useMoodLogs";
 import { useChildProfiles } from "@/hooks/useChildProfiles";
 import { useAuth } from "@/hooks/useAuth";
-
-interface ActivityPrompt {
-  id: string;
-  title: string;
-  description: string;
-  materials: string[];
-  materialAlternatives: any[];
-  steps: string[];
-  emotionalGoal: string;
-  image: string;
-  ageRange: '5-7' | '8-10' | '5-10';
-  difficulty: 'easy' | 'medium' | 'hard';
-  estimatedTime: string;
-  category: 'indoor' | 'outdoor' | 'creative' | 'physical' | 'mindful';
-  tags: string[];
-  supportiveMessages?: {
-    encouragement: string;
-    validation: string;
-  };
-}
 
 const ActivityGenerator = () => {
   const navigate = useNavigate();
@@ -44,7 +25,6 @@ const ActivityGenerator = () => {
   
   // Get mood data from localStorage (set by MoodSelector)
   const [moodData, setMoodData] = useState<any>(null);
-  const [currentActivity, setCurrentActivity] = useState<ActivityPrompt | null>(null);
   const [userRole] = useState<'child' | 'caregiver' | null>(user ? 'caregiver' : 'child');
   const [isAuthenticated] = useState(!!user);
   const [isCompleted, setIsCompleted] = useState(false);
@@ -76,19 +56,26 @@ const ActivityGenerator = () => {
   // Use the first child profile as default, or null if no profiles
   const defaultChildProfile = profiles.length > 0 ? profiles[0] : null;
   const childProfileId = moodData?.childProfileId || defaultChildProfile?.id || "";
+  const childAge = defaultChildProfile?.age;
   
-  const { data: activities = [], isLoading } = useActivitiesByMood(mood);
+  const { data: activities = [], isLoading } = useActivitiesByMood(mood, childAge);
+  
+  // Use intelligent activity selection
+  const {
+    selectedActivity: currentActivity,
+    generateNewActivity,
+    canGenerateNew,
+    availableCount,
+    activityScore
+  } = useIntelligentActivitySelection(activities, {
+    mood,
+    subMoods,
+    childAge,
+  });
+  
   const { addToFavorites, removeFromFavorites, isFavorite } = useFavorites(childProfileId);
   const { completeActivity } = useActivityHistory(childProfileId);
   const { createMoodLog } = useMoodLogs(childProfileId);
-
-  useEffect(() => {
-    if (activities.length > 0 && !currentActivity) {
-      const randomActivity = activities[Math.floor(Math.random() * activities.length)];
-      setCurrentActivity(randomActivity);
-      console.log('Selected activity:', randomActivity.title, 'for mood:', mood);
-    }
-  }, [activities, currentActivity, mood]);
 
   // Log mood when component mounts (if user is authenticated and has child profiles)
   useEffect(() => {
@@ -99,20 +86,23 @@ const ActivityGenerator = () => {
         mood: mood,
         sub_mood: subMoodText,
         intensity: 3, // Default intensity
-        notes: `Started looking for ${mood} activities`
+        notes: `Started looking for ${mood} activities${subMoods.length > 0 ? ` (feeling ${subMoods.join(', ')})` : ''}`
       });
     }
   }, [user, defaultChildProfile, moodData, mood, subMoods]);
 
-  const generateNewActivity = () => {
-    if (activities.length > 1) {
-      const otherActivities = activities.filter(activity => activity.id !== currentActivity?.id);
-      const randomActivity = otherActivities[Math.floor(Math.random() * otherActivities.length)];
-      setCurrentActivity(randomActivity);
+  const handleGenerateNewActivity = () => {
+    const success = generateNewActivity();
+    if (success) {
       setIsCompleted(false);
       setActivityRating(0);
       setNotes("");
-      console.log('Generated new activity:', randomActivity.title);
+      console.log('Generated new activity:', currentActivity?.title);
+    } else {
+      toast({
+        title: "No more activities available",
+        description: "You've seen all the activities for this mood. Try a different mood or check back later!",
+      });
     }
   };
 
@@ -240,7 +230,7 @@ const ActivityGenerator = () => {
         <div className="max-w-4xl mx-auto">
           <BreadcrumbNav items={breadcrumbItems} />
           
-          {/* Header */}
+          {/* Enhanced Header with Sub-mood Context */}
           <div className="text-center mb-8">
             <div className="flex items-center justify-center gap-3 mb-4">
               <span className="text-4xl">{moodEmojis[mood as keyof typeof moodEmojis] || '😊'}</span>
@@ -249,8 +239,13 @@ const ActivityGenerator = () => {
               </h1>
             </div>
             {subMoods.length > 0 && (
-              <p className="font-poppins text-gray-600 text-lg">
+              <p className="font-poppins text-gray-600 text-lg mb-2">
                 Especially when you're {subMoods.join(' and ')}
+              </p>
+            )}
+            {availableCount > 1 && (
+              <p className="font-poppins text-sm text-gray-500">
+                {availableCount} activities available • This one is specially chosen for you
               </p>
             )}
           </div>
@@ -260,11 +255,11 @@ const ActivityGenerator = () => {
             <ComprehensiveActivityCard
               activity={currentActivity}
               onFavorite={handleFavorite}
-              onShuffle={generateNewActivity}
+              onShuffle={handleGenerateNewActivity}
               onComplete={handleCompleteActivity}
               isFavorite={user && defaultChildProfile ? isFavorite(defaultChildProfile.id, currentActivity.id) : false}
               isCompleted={isCompleted}
-              canShuffle={activities.length > 1}
+              canShuffle={canGenerateNew}
             />
           </div>
 
@@ -273,9 +268,9 @@ const ActivityGenerator = () => {
             <div className="text-center mb-8">
               <div className="flex gap-4 justify-center">
                 <Button
-                  onClick={generateNewActivity}
+                  onClick={handleGenerateNewActivity}
                   className="bg-sky-blue hover:bg-sky-blue/90 text-white font-baloo"
-                  disabled={activities.length <= 1}
+                  disabled={!canGenerateNew}
                 >
                   Try Another Activity
                 </Button>

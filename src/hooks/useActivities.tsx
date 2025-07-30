@@ -91,16 +91,21 @@ export const transformDatabaseActivity = (dbActivity: DatabaseActivity): Activit
   // Handle material alternatives with proper parsing and difficulty assignment
   let materialAlternatives: MaterialAlternative[] = [];
   if (dbActivity.material_alternatives) {
-    const parsed = typeof dbActivity.material_alternatives === 'string' 
-      ? JSON.parse(dbActivity.material_alternatives) 
-      : dbActivity.material_alternatives;
-    
-    if (Array.isArray(parsed)) {
-      materialAlternatives = parsed.map((alt: any) => ({
-        original: alt.original || '',
-        alternatives: Array.isArray(alt.alternatives) ? alt.alternatives : [],
-        difficulty: alt.difficulty || difficulty // Use activity difficulty as fallback
-      }));
+    try {
+      const parsed = typeof dbActivity.material_alternatives === 'string' 
+        ? JSON.parse(dbActivity.material_alternatives) 
+        : dbActivity.material_alternatives;
+      
+      if (Array.isArray(parsed)) {
+        materialAlternatives = parsed.map((alt: any) => ({
+          original: alt.original || '',
+          alternatives: Array.isArray(alt.alternatives) ? alt.alternatives : [],
+          difficulty: alt.difficulty || difficulty // Use activity difficulty as fallback
+        }));
+      }
+    } catch (error) {
+      console.error('Error parsing material_alternatives:', error);
+      materialAlternatives = [];
     }
   }
 
@@ -111,15 +116,19 @@ export const transformDatabaseActivity = (dbActivity: DatabaseActivity): Activit
   };
 
   if (dbActivity.supportive_messages) {
-    const parsed = typeof dbActivity.supportive_messages === 'string'
-      ? JSON.parse(dbActivity.supportive_messages)
-      : dbActivity.supportive_messages;
-    
-    if (parsed && typeof parsed === 'object') {
-      supportiveMessages = {
-        encouragement: parsed.encouragement || supportiveMessages.encouragement,
-        validation: parsed.validation || supportiveMessages.validation
-      };
+    try {
+      const parsed = typeof dbActivity.supportive_messages === 'string'
+        ? JSON.parse(dbActivity.supportive_messages)
+        : dbActivity.supportive_messages;
+      
+      if (parsed && typeof parsed === 'object') {
+        supportiveMessages = {
+          encouragement: parsed.encouragement || supportiveMessages.encouragement,
+          validation: parsed.validation || supportiveMessages.validation
+        };
+      }
+    } catch (error) {
+      console.error('Error parsing supportive_messages:', error);
     }
   }
 
@@ -140,12 +149,7 @@ export const transformDatabaseActivity = (dbActivity: DatabaseActivity): Activit
     supportiveMessages
   };
   
-  console.log('Transformed activity:', transformedActivity.title, 'with comprehensive content:', {
-    materialsCount: transformedActivity.materials.length,
-    stepsCount: transformedActivity.steps.length,
-    hasAlternatives: transformedActivity.materialAlternatives.length > 0,
-    hasMessages: transformedActivity.supportiveMessages.encouragement.length > 50
-  });
+  console.log('Transformed activity:', transformedActivity.title, 'with sub-mood context from:', dbActivity.sub_mood);
   
   return transformedActivity;
 };
@@ -243,7 +247,7 @@ export const useActivitiesByMood = (mood: string, childAge?: number) => {
         
         if (activities && activities.length > 0) {
           const transformedActivities = activities.map((activity) => transformDatabaseActivity(activity as DatabaseActivity));
-          console.log('Comprehensive activities loaded:', transformedActivities.length);
+          console.log('Comprehensive activities loaded with sub-mood context:', transformedActivities.length);
           setData(transformedActivities);
         } else {
           console.warn(`No activities found for mood: ${mood}`);

@@ -23,13 +23,17 @@ export type Database = {
           description: string
           difficulty_level: number
           duration_minutes: number
+          emotional_goal: string | null
           id: string
+          image: string | null
           indoor: boolean
+          material_alternatives: Json | null
           materials: Json
           mood: string
           outdoor: boolean
           steps: Json
           sub_mood: string | null
+          supportive_messages: Json | null
           tags: Json
           title: string
           updated_at: string
@@ -42,13 +46,17 @@ export type Database = {
           description: string
           difficulty_level?: number
           duration_minutes?: number
+          emotional_goal?: string | null
           id?: string
+          image?: string | null
           indoor?: boolean
+          material_alternatives?: Json | null
           materials?: Json
           mood: string
           outdoor?: boolean
           steps?: Json
           sub_mood?: string | null
+          supportive_messages?: Json | null
           tags?: Json
           title: string
           updated_at?: string
@@ -61,13 +69,17 @@ export type Database = {
           description?: string
           difficulty_level?: number
           duration_minutes?: number
+          emotional_goal?: string | null
           id?: string
+          image?: string | null
           indoor?: boolean
+          material_alternatives?: Json | null
           materials?: Json
           mood?: string
           outdoor?: boolean
           steps?: Json
           sub_mood?: string | null
+          supportive_messages?: Json | null
           tags?: Json
           title?: string
           updated_at?: string
