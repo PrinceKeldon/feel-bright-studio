@@ -140,6 +140,8 @@ const MoodSelector = () => {
   };
 
   const handleNext = async () => {
+    console.log('Proceeding with mood:', selectedPrimaryMood, 'sub-moods:', selectedSubMoods);
+    
     // Only save mood log to database if authenticated and has a child profile selected
     if (user && selectedChildId) {
       const moodData = {
@@ -148,10 +150,15 @@ const MoodSelector = () => {
         sub_mood: selectedSubMoods.join(', ') || undefined,
       };
 
-      await createMoodLog(moodData);
+      try {
+        await createMoodLog(moodData);
+        console.log('Mood log created successfully');
+      } catch (error) {
+        console.error('Error creating mood log:', error);
+      }
     }
 
-    // Store mood data and navigate to activity generator (works for both anonymous and authenticated users)
+    // Store mood data for ActivityGenerator (works for both anonymous and authenticated users)
     const moodDataForActivity = {
       primaryMood: selectedPrimaryMood,
       subMoods: selectedSubMoods,
@@ -159,7 +166,10 @@ const MoodSelector = () => {
       isAnonymous: !user || !selectedChildId
     };
     
+    console.log('Storing mood data:', moodDataForActivity);
     localStorage.setItem('moodData', JSON.stringify(moodDataForActivity));
+    
+    // Navigate to activity generator
     navigate("/activity");
   };
 
@@ -207,7 +217,6 @@ const MoodSelector = () => {
 
       <main className="relative z-10 px-6 py-8">
         {step === 0 ? (
-          // Child selection step (only for authenticated users with profiles)
           <div className="max-w-2xl mx-auto">
             <div className="text-center mb-12">
               <h2 className="text-3xl md:text-4xl font-baloo font-bold text-gray-800 mb-4">
@@ -272,7 +281,6 @@ const MoodSelector = () => {
               </div>
             </Card>
 
-            {/* Anonymous info card */}
             <Card className="bg-sunshine-yellow/10 border-sunshine-yellow/30 p-6 mt-6">
               <div className="flex items-start gap-4">
                 <Users className="w-6 h-6 text-sunshine-yellow flex-shrink-0 mt-1" />

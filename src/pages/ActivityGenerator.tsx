@@ -37,16 +37,13 @@ interface ActivityPrompt {
 }
 
 const ActivityGenerator = () => {
-  const location = useLocation();
   const navigate = useNavigate();
   const { toast } = useToast();
   const { user } = useAuth();
   const { profiles } = useChildProfiles();
   
-  const mood = location.state?.mood || 'happy';
-  const selectedAge = location.state?.selectedAge;
-  const subMood = location.state?.subMood;
-  
+  // Get mood data from localStorage (set by MoodSelector)
+  const [moodData, setMoodData] = useState<any>(null);
   const [currentActivity, setCurrentActivity] = useState<ActivityPrompt | null>(null);
   const [userRole] = useState<'child' | 'caregiver' | null>(user ? 'caregiver' : 'child');
   const [isAuthenticated] = useState(!!user);
@@ -54,9 +51,31 @@ const ActivityGenerator = () => {
   const [activityRating, setActivityRating] = useState<number>(0);
   const [notes, setNotes] = useState("");
   
+  // Load mood data from localStorage on component mount
+  useEffect(() => {
+    const storedMoodData = localStorage.getItem('moodData');
+    if (storedMoodData) {
+      try {
+        const parsedMoodData = JSON.parse(storedMoodData);
+        console.log('Loaded mood data:', parsedMoodData);
+        setMoodData(parsedMoodData);
+      } catch (error) {
+        console.error('Error parsing mood data:', error);
+        navigate("/mood-selector");
+      }
+    } else {
+      console.log('No mood data found, redirecting to mood selector');
+      navigate("/mood-selector");
+    }
+  }, [navigate]);
+
+  // Use the primary mood from moodData
+  const mood = moodData?.primaryMood || 'happy';
+  const subMoods = moodData?.subMoods || [];
+  
   // Use the first child profile as default, or null if no profiles
   const defaultChildProfile = profiles.length > 0 ? profiles[0] : null;
-  const childProfileId = defaultChildProfile?.id || "";
+  const childProfileId = moodData?.childProfileId || defaultChildProfile?.id || "";
   
   const { data: activities = [], isLoading } = useActivitiesByMood(mood);
   const { addToFavorites, removeFromFavorites, isFavorite } = useFavorites(childProfileId);
@@ -67,21 +86,23 @@ const ActivityGenerator = () => {
     if (activities.length > 0 && !currentActivity) {
       const randomActivity = activities[Math.floor(Math.random() * activities.length)];
       setCurrentActivity(randomActivity);
+      console.log('Selected activity:', randomActivity.title, 'for mood:', mood);
     }
-  }, [activities, currentActivity]);
+  }, [activities, currentActivity, mood]);
 
   // Log mood when component mounts (if user is authenticated and has child profiles)
   useEffect(() => {
-    if (user && defaultChildProfile && mood) {
+    if (user && defaultChildProfile && moodData && !moodData.isAnonymous) {
+      const subMoodText = subMoods.length > 0 ? subMoods.join(', ') : undefined;
       createMoodLog({
         child_profile_id: defaultChildProfile.id,
         mood: mood,
-        sub_mood: subMood,
+        sub_mood: subMoodText,
         intensity: 3, // Default intensity
         notes: `Started looking for ${mood} activities`
       });
     }
-  }, [user, defaultChildProfile, mood, subMood]);
+  }, [user, defaultChildProfile, moodData, mood, subMoods]);
 
   const generateNewActivity = () => {
     if (activities.length > 1) {
@@ -91,6 +112,7 @@ const ActivityGenerator = () => {
       setIsCompleted(false);
       setActivityRating(0);
       setNotes("");
+      console.log('Generated new activity:', randomActivity.title);
     }
   };
 
@@ -130,11 +152,12 @@ const ActivityGenerator = () => {
     }
 
     try {
+      const subMoodText = subMoods.length > 0 ? ` - ${subMoods.join(', ')}` : '';
       await completeActivity(
         currentActivity.id,
         defaultChildProfile.id,
         currentActivity.title,
-        `${mood}${subMood ? ` - ${subMood}` : ''}`,
+        `${mood}${subMoodText}`,
         notes,
         activityRating,
         parseInt(currentActivity.estimatedTime)
@@ -167,13 +190,16 @@ const ActivityGenerator = () => {
     scared: '😨'
   };
 
-  if (isLoading) {
+  // Show loading while mood data is being loaded or activities are being fetched
+  if (!moodData || isLoading) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-baby-blue via-lavender-soft to-mint-soft relative overflow-hidden flex items-center justify-center">
         <FloatingElements />
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-sky-blue mx-auto mb-4"></div>
-          <p className="font-poppins text-gray-600">Finding the perfect activity for you...</p>
+          <p className="font-poppins text-gray-600">
+            {!moodData ? "Loading your mood selection..." : "Finding the perfect activity for you..."}
+          </p>
         </div>
       </div>
     );
@@ -217,14 +243,14 @@ const ActivityGenerator = () => {
           {/* Header */}
           <div className="text-center mb-8">
             <div className="flex items-center justify-center gap-3 mb-4">
-              <span className="text-4xl">{moodEmojis[mood as keyof typeof moodEmojis]}</span>
+              <span className="text-4xl">{moodEmojis[mood as keyof typeof moodEmojis] || '😊'}</span>
               <h1 className="text-3xl font-baloo font-bold text-gray-800 capitalize">
                 Perfect for when you're feeling {mood}
               </h1>
             </div>
-            {subMood && (
+            {subMoods.length > 0 && (
               <p className="font-poppins text-gray-600 text-lg">
-                Especially when you're {subMood}
+                Especially when you're {subMoods.join(' and ')}
               </p>
             )}
           </div>
@@ -249,11 +275,15 @@ const ActivityGenerator = () => {
                 <Button
                   onClick={generateNewActivity}
                   className="bg-sky-blue hover:bg-sky-blue/90 text-white font-baloo"
+                  disabled={activities.length <= 1}
                 >
                   Try Another Activity
                 </Button>
                 <Button
-                  onClick={() => navigate("/mood-selector")}
+                  onClick={() => {
+                    localStorage.removeItem('moodData');
+                    navigate("/mood-selector");
+                  }}
                   variant="outline"
                   className="font-baloo"
                 >
