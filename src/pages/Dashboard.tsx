@@ -3,9 +3,11 @@ import { useState } from "react";
 import { Card } from "@/components/ui/card";
 import Navigation from "@/components/Navigation";
 import ChildProfileManager from "@/components/ChildProfileManager";
+import UsageIndicator from "@/components/UsageIndicator";
 import FloatingElements from "@/components/FloatingElements";
 import { useAuth } from "@/hooks/useAuth";
 import { useChildProfiles } from "@/hooks/useChildProfiles";
+import { useSubscription } from "@/hooks/useSubscription";
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
 
@@ -13,6 +15,7 @@ const Dashboard = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { profiles } = useChildProfiles();
+  const { subscription } = useSubscription();
   const [userRole] = useState<'child' | 'caregiver' | null>('caregiver');
   const [isAuthenticated] = useState(true);
 
@@ -67,6 +70,11 @@ const Dashboard = () => {
                 </span>
               )}
             </p>
+          </div>
+
+          {/* Usage Indicator */}
+          <div className="mb-6">
+            <UsageIndicator />
           </div>
 
           <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-lg p-8">

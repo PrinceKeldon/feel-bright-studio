@@ -1,15 +1,17 @@
-
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Plus, Users, Sparkles } from "lucide-react";
+import { Plus, Users, Sparkles, Crown, Lock } from "lucide-react";
 import { useChildProfiles, ChildProfile } from "@/hooks/useChildProfiles";
+import { useSubscription } from "@/hooks/useSubscription";
 import ChildProfileCard from "./ChildProfileCard";
 import ProfileForm from "./ProfileForm";
 import { useToast } from "@/components/ui/use-toast";
+import { useNavigate } from "react-router-dom";
 
 const ChildProfileManager = () => {
   const { profiles, loading, createProfile, updateProfile, deleteProfile } = useChildProfiles();
+  const { subscription, subscriptionLimits, canCreateChildProfile, loading: subscriptionLoading } = useSubscription();
   const [selectedProfile, setSelectedProfile] = useState<ChildProfile | null>(null);
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
@@ -21,9 +23,19 @@ const ChildProfileManager = () => {
     avatar: ""
   });
   const { toast } = useToast();
+  const navigate = useNavigate();
 
   const handleCreateProfile = async () => {
     if (formData.name && formData.age && formData.avatar) {
+      if (!canCreateChildProfile(profiles.length)) {
+        toast({
+          title: "Profile limit reached",
+          description: `Your current plan allows up to ${subscriptionLimits.maxChildProfiles} child profile${subscriptionLimits.maxChildProfiles === 1 ? '' : 's'}. Please upgrade to add more.`,
+          variant: "destructive",
+        });
+        return;
+      }
+
       setIsCreating(true);
       const { error } = await createProfile({
         name: formData.name,
@@ -89,11 +101,19 @@ const ChildProfileManager = () => {
   };
 
   const openCreateDialog = () => {
+    if (!canCreateChildProfile(profiles.length)) {
+      toast({
+        title: "Profile limit reached",
+        description: `Your current plan allows up to ${subscriptionLimits.maxChildProfiles} child profile${subscriptionLimits.maxChildProfiles === 1 ? '' : 's'}. Please upgrade to add more.`,
+        variant: "destructive",
+      });
+      return;
+    }
     setFormData({ name: "", age: "", avatar: "" });
     setIsCreateDialogOpen(true);
   };
 
-  if (loading) {
+  if (loading || subscriptionLoading) {
     return (
       <div className="space-y-6">
         <div className="flex justify-between items-center">
@@ -117,9 +137,12 @@ const ChildProfileManager = () => {
     );
   }
 
+  const canAddMore = canCreateChildProfile(profiles.length);
+  const tierName = subscription?.tier === 'wonder' ? 'Wonder' : subscription?.tier === 'wonder_plus' ? 'Wonder+' : 'Free';
+
   return (
     <div className="space-y-6">
-      {/* Enhanced Header */}
+      {/* Enhanced Header with Subscription Info */}
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
         <div>
           <div className="flex items-center gap-3 mb-2">
@@ -128,13 +151,27 @@ const ChildProfileManager = () => {
               Child Profiles
             </h3>
             <Sparkles className="w-6 h-6 text-sunshine-yellow" />
+            {subscription?.tier !== 'free' && (
+              <div className="flex items-center gap-1 bg-gradient-to-r from-coral-warm to-sunshine-yellow text-white px-3 py-1 rounded-full text-sm font-baloo">
+                <Crown className="w-4 h-4" />
+                {tierName}
+              </div>
+            )}
           </div>
-          <p className="font-poppins text-gray-600">
-            {profiles.length === 0 
-              ? "Create your first child profile to get started with personalized activities"
-              : `Managing ${profiles.length} child profile${profiles.length !== 1 ? 's' : ''}`
-            }
-          </p>
+          <div className="space-y-1">
+            <p className="font-poppins text-gray-600">
+              {profiles.length === 0 
+                ? "Create your first child profile to get started with personalized activities"
+                : `Managing ${profiles.length} of ${subscriptionLimits.maxChildProfiles} child profile${subscriptionLimits.maxChildProfiles !== 1 ? 's' : ''}`
+              }
+            </p>
+            {subscription?.tier === 'free' && profiles.length > 0 && (
+              <p className="font-poppins text-sm text-coral-warm flex items-center gap-1">
+                <Lock className="w-3 h-3" />
+                Upgrade to Wonder to manage up to 5 child profiles
+              </p>
+            )}
+          </div>
         </div>
         
         <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
@@ -142,10 +179,14 @@ const ChildProfileManager = () => {
             <Button 
               onClick={openCreateDialog}
               size="lg"
-              className="bg-sky-blue hover:bg-sky-blue/90 shadow-lg hover:shadow-xl transition-all duration-300 font-baloo text-lg px-6 py-3"
+              disabled={!canAddMore}
+              className={`${canAddMore 
+                ? 'bg-sky-blue hover:bg-sky-blue/90' 
+                : 'bg-gray-300 cursor-not-allowed'
+              } shadow-lg hover:shadow-xl transition-all duration-300 font-baloo text-lg px-6 py-3`}
             >
               <Plus className="w-5 h-5 mr-2" />
-              Add New Child
+              {canAddMore ? 'Add New Child' : 'Limit Reached'}
             </Button>
           </DialogTrigger>
           <DialogContent className="max-w-md">
@@ -218,31 +259,63 @@ const ChildProfileManager = () => {
         </DialogContent>
       </Dialog>
 
-      {/* Profile Tips */}
+      {/* Subscription Tips & Upgrade Prompt */}
       {profiles.length > 0 && (
         <div className="bg-gradient-to-r from-mint-soft/20 to-lavender-soft/20 p-6 rounded-xl border border-mint-soft/30">
           <h4 className="font-baloo font-semibold text-lg mb-3 flex items-center gap-2">
             <Sparkles className="w-5 h-5 text-sunshine-yellow" />
-            Profile Tips
+            {subscription?.tier === 'free' ? 'Unlock More Features' : 'Profile Tips'}
           </h4>
           <div className="grid md:grid-cols-2 gap-4 text-sm font-poppins text-gray-700">
-            <div className="flex items-start gap-2">
-              <span className="text-coral-warm">💭</span>
-              <span>Regular mood tracking helps identify patterns and triggers</span>
-            </div>
-            <div className="flex items-start gap-2">
-              <span className="text-sky-blue">📊</span>
-              <span>View detailed analytics to understand emotional growth</span>
-            </div>
-            <div className="flex items-start gap-2">
-              <span className="text-sunshine-yellow">⭐</span>
-              <span>Save favorite activities for quick access later</span>
-            </div>
-            <div className="flex items-start gap-2">
-              <span className="text-sage-green">🎯</span>
-              <span>Age-based filtering ensures appropriate content</span>
-            </div>
+            {subscription?.tier === 'free' ? (
+              <>
+                <div className="flex items-start gap-2">
+                  <Lock className="w-4 h-4 text-coral-warm mt-0.5" />
+                  <span>Upgrade to manage up to 5 child profiles</span>
+                </div>
+                <div className="flex items-start gap-2">
+                  <Lock className="w-4 h-4 text-coral-warm mt-0.5" />
+                  <span>Get unlimited daily prompts and activities</span>
+                </div>
+                <div className="flex items-start gap-2">
+                  <Lock className="w-4 h-4 text-coral-warm mt-0.5" />
+                  <span>Access advanced analytics and insights</span>
+                </div>
+                <div className="flex items-start gap-2">
+                  <Lock className="w-4 h-4 text-coral-warm mt-0.5" />
+                  <span>Export detailed reports and activity cards</span>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="flex items-start gap-2">
+                  <span className="text-coral-warm">💭</span>
+                  <span>Regular mood tracking helps identify patterns and triggers</span>
+                </div>
+                <div className="flex items-start gap-2">
+                  <span className="text-sky-blue">📊</span>
+                  <span>View detailed analytics to understand emotional growth</span>
+                </div>
+                <div className="flex items-start gap-2">
+                  <span className="text-sunshine-yellow">⭐</span>
+                  <span>Save favorite activities for quick access later</span>
+                </div>
+                <div className="flex items-start gap-2">
+                  <span className="text-sage-green">🎯</span>
+                  <span>Age-based filtering ensures appropriate content</span>
+                </div>
+              </>
+            )}
           </div>
+          {subscription?.tier === 'free' && (
+            <Button 
+              onClick={() => navigate('/pricing')}
+              className="mt-4 bg-coral-warm hover:bg-coral-warm/90 text-white font-baloo"
+            >
+              <Crown className="w-4 h-4 mr-2" />
+              Upgrade to Wonder - $4.99/month
+            </Button>
+          )}
         </div>
       )}
     </div>

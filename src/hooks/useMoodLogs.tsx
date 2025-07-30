@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
 import { useToast } from '@/components/ui/use-toast';
+import { useSubscription } from './useSubscription';
 
 export interface MoodLog {
   id: string;
@@ -17,6 +18,7 @@ export interface MoodLog {
 export const useMoodLogs = (childProfileId?: string) => {
   const { user } = useAuth();
   const { toast } = useToast();
+  const { incrementMoodLogUsage } = useSubscription();
   const [moodLogs, setMoodLogs] = useState<MoodLog[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -68,6 +70,9 @@ export const useMoodLogs = (childProfileId?: string) => {
         .single();
 
       if (error) throw error;
+
+      // Track mood log usage
+      await incrementMoodLogUsage();
 
       setMoodLogs(prev => [data, ...prev]);
       console.log('Mood log created:', data);

@@ -1,0 +1,73 @@
+
+import { Progress } from "@/components/ui/progress";
+import { Crown, Zap } from "lucide-react";
+import { useSubscription } from "@/hooks/useSubscription";
+import { Button } from "@/components/ui/button";
+import { useNavigate } from "react-router-dom";
+
+const UsageIndicator = () => {
+  const { subscription, todaysUsage, subscriptionLimits, getRemainingPrompts } = useSubscription();
+  const navigate = useNavigate();
+
+  if (!subscription) return null;
+
+  const remainingPrompts = getRemainingPrompts();
+  const isUnlimited = remainingPrompts === -1;
+  const promptsUsed = todaysUsage?.prompts_used || 0;
+  
+  if (subscription.tier !== 'free') {
+    return (
+      <div className="bg-gradient-to-r from-coral-warm/10 to-sky-blue/10 p-4 rounded-lg border border-coral-warm/20">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Crown className="w-5 h-5 text-coral-warm" />
+            <span className="font-baloo font-semibold text-gray-800">
+              {subscription.tier === 'wonder' ? 'Wonder Plan' : 'Wonder+ Plan'}
+            </span>
+          </div>
+          <div className="flex items-center gap-2 text-sm font-poppins text-gray-600">
+            <Zap className="w-4 h-4" />
+            <span>Unlimited prompts today</span>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const maxPrompts = subscriptionLimits.maxDailyPrompts;
+  const usagePercentage = maxPrompts > 0 ? (promptsUsed / maxPrompts) * 100 : 0;
+
+  return (
+    <div className="bg-white/80 backdrop-blur-sm p-4 rounded-lg border border-gray-200">
+      <div className="flex items-center justify-between mb-2">
+        <h4 className="font-baloo font-semibold text-gray-800">Daily Usage</h4>
+        <span className="text-sm font-poppins text-gray-600">
+          {promptsUsed} / {maxPrompts} prompts
+        </span>
+      </div>
+      
+      <Progress 
+        value={usagePercentage} 
+        className="h-2 mb-3"
+      />
+      
+      <div className="flex items-center justify-between">
+        <span className="text-sm font-poppins text-gray-600">
+          {remainingPrompts > 0 ? `${remainingPrompts} prompts remaining` : 'Daily limit reached'}
+        </span>
+        {promptsUsed >= maxPrompts && (
+          <Button 
+            onClick={() => navigate('/pricing')}
+            size="sm"
+            className="bg-coral-warm hover:bg-coral-warm/90 text-white font-baloo"
+          >
+            <Crown className="w-3 h-3 mr-1" />
+            Upgrade
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default UsageIndicator;
