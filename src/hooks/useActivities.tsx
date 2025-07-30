@@ -191,35 +191,6 @@ export const useActivities = () => {
     fetchActivities();
   }, []);
 
-  const getActivitiesByMood = (mood: string, childAge?: number): Activity[] => {
-    console.log(`Getting activities for mood: ${mood}, age: ${childAge}`);
-    
-    let filteredActivities = activities.filter(activity => {
-      const moodMatch = activity.title.toLowerCase().includes(mood.toLowerCase()) || 
-                       activities.some(a => a.id === activity.id); // This is a placeholder - we'll rely on database mood field
-      return moodMatch;
-    });
-
-    // Filter by mood from database
-    filteredActivities = activities.filter(activity => 
-      // Since we can't directly check the mood field from transformed activity, 
-      // we need to filter during the fetch. For now, let's get all and rely on proper database filtering.
-      true
-    );
-
-    // Filter by age if provided
-    if (childAge) {
-      filteredActivities = filteredActivities.filter(activity => {
-        if (activity.ageRange === '5-7') return childAge >= 5 && childAge <= 7;
-        if (activity.ageRange === '8-10') return childAge >= 8 && childAge <= 10;
-        return childAge >= 5 && childAge <= 10; // '5-10' range
-      });
-    }
-
-    console.log(`Found ${filteredActivities.length} activities for mood ${mood}`);
-    return filteredActivities;
-  };
-
   const getActivitiesByMoodFromDatabase = async (mood: string, childAge?: number): Promise<Activity[]> => {
     try {
       console.log(`Fetching activities for mood: ${mood}, age: ${childAge}`);
@@ -262,7 +233,70 @@ export const useActivities = () => {
   return {
     activities,
     loading,
-    getActivitiesByMood: getActivitiesByMoodFromDatabase, // Use the database version
+    getActivitiesByMood: getActivitiesByMoodFromDatabase,
     refetch: fetchActivities,
   };
+};
+
+// Custom hook specifically for mood-based activity fetching
+export const useActivitiesByMood = (mood: string, childAge?: number) => {
+  const [data, setData] = useState<Activity[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const { toast } = useToast();
+
+  useEffect(() => {
+    const fetchMoodActivities = async () => {
+      setIsLoading(true);
+      try {
+        console.log(`Fetching activities for mood: ${mood}, age: ${childAge}`);
+        
+        let query = supabase
+          .from('activities')
+          .select('*')
+          .eq('mood', mood.toLowerCase())
+          .order('created_at', { ascending: true });
+
+        // Add age filtering if provided
+        if (childAge) {
+          query = query
+            .lte('age_min', childAge)
+            .gte('age_max', childAge);
+        }
+
+        const { data: activities, error } = await query;
+
+        if (error) {
+          console.error('Error fetching mood activities:', error);
+          throw error;
+        }
+
+        console.log(`Found ${activities?.length || 0} activities for mood ${mood}`);
+        
+        if (activities && activities.length > 0) {
+          const transformedActivities = activities.map(transformDatabaseActivity);
+          console.log('Comprehensive activities loaded:', transformedActivities.length);
+          setData(transformedActivities);
+        } else {
+          console.warn(`No activities found for mood: ${mood}`);
+          setData([]);
+        }
+      } catch (error: any) {
+        console.error('Error in useActivitiesByMood:', error);
+        toast({
+          title: "Error loading activities",
+          description: `Failed to load activities for ${mood} mood`,
+          variant: "destructive",
+        });
+        setData([]);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    if (mood) {
+      fetchMoodActivities();
+    }
+  }, [mood, childAge, toast]);
+
+  return { data, isLoading };
 };
