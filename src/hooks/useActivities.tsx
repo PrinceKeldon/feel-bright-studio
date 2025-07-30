@@ -3,6 +3,11 @@ import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 
+export interface MaterialAlternative {
+  original: string;
+  alternatives: string[];
+}
+
 export interface DatabaseActivity {
   id: string;
   title: string;
@@ -19,6 +24,13 @@ export interface DatabaseActivity {
   tags: string[];
   indoor: boolean;
   outdoor: boolean;
+  material_alternatives: MaterialAlternative[];
+  emotional_goal: string;
+  image: string;
+  supportive_messages: {
+    encouragement: string;
+    validation: string;
+  };
   created_at: string;
   updated_at: string;
 }
@@ -40,15 +52,20 @@ export const transformDatabaseActivity = (dbActivity: DatabaseActivity) => {
     title: dbActivity.title,
     description: dbActivity.description,
     materials: dbActivity.materials,
-    materialAlternatives: [], // Will be enhanced later
+    materialAlternatives: dbActivity.material_alternatives.map(alt => ({
+      original: alt.original,
+      alternatives: alt.alternatives,
+      difficulty: 'easy' as const
+    })),
     steps: dbActivity.steps,
-    emotionalGoal: `This activity helps with ${dbActivity.mood} feelings and promotes emotional regulation.`,
-    image: 'photo-1518495973542-4542c06a5843', // Default placeholder
+    emotionalGoal: dbActivity.emotional_goal,
+    image: dbActivity.image,
     ageRange: ageRange as '5-7' | '8-10' | '5-10',
     difficulty: difficultyMap[dbActivity.difficulty_level as keyof typeof difficultyMap],
     estimatedTime: `${dbActivity.duration_minutes} minutes`,
     category: category,
-    tags: dbActivity.tags
+    tags: dbActivity.tags,
+    supportiveMessages: dbActivity.supportive_messages
   };
 };
 

@@ -2,14 +2,13 @@
 import { useState, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Heart, Shuffle, CheckCircle, Star, Clock, Users } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
 import FloatingElements from "@/components/FloatingElements";
 import Navigation from "@/components/Navigation";
 import MascotWizard from "@/components/MascotWizard";
 import BreadcrumbNav from "@/components/ui/breadcrumb-nav";
+import ComprehensiveActivityCard from "@/components/ComprehensiveActivityCard";
 import { useActivitiesByMood } from "@/hooks/useActivities";
 import { useFavorites } from "@/hooks/useFavorites";
 import { useActivityHistory } from "@/hooks/useActivityHistory";
@@ -31,6 +30,10 @@ interface ActivityPrompt {
   estimatedTime: string;
   category: 'indoor' | 'outdoor' | 'creative' | 'physical' | 'mindful';
   tags: string[];
+  supportiveMessages?: {
+    encouragement: string;
+    validation: string;
+  };
 }
 
 const ActivityGenerator = () => {
@@ -47,7 +50,6 @@ const ActivityGenerator = () => {
   const [currentActivity, setCurrentActivity] = useState<ActivityPrompt | null>(null);
   const [userRole] = useState<'child' | 'caregiver' | null>(user ? 'caregiver' : 'child');
   const [isAuthenticated] = useState(!!user);
-  const [showAlternatives, setShowAlternatives] = useState(false);
   const [isCompleted, setIsCompleted] = useState(false);
   const [activityRating, setActivityRating] = useState<number>(0);
   const [notes, setNotes] = useState("");
@@ -154,12 +156,6 @@ const ActivityGenerator = () => {
     { label: `${mood} Activity`, path: "/activity" }
   ];
 
-  const difficultyColors = {
-    easy: 'bg-green-100 text-green-800',
-    medium: 'bg-yellow-100 text-yellow-800',
-    hard: 'bg-red-100 text-red-800'
-  };
-
   const moodEmojis = {
     sad: '😢',
     anxious: '😰',
@@ -191,7 +187,7 @@ const ActivityGenerator = () => {
         
         <main className="relative z-10 px-6 py-8">
           <div className="max-w-3xl mx-auto text-center">
-            <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-lg p-8">
+            <div className="bg-white/80 backdrop-blur-sm border-0 shadow-lg p-8 rounded-lg">
               <h2 className="text-2xl font-baloo font-bold text-gray-800 mb-4">
                 No activities found for "{mood}" mood
               </h2>
@@ -201,7 +197,7 @@ const ActivityGenerator = () => {
               <Button onClick={() => navigate("/mood-selector")} className="bg-sky-blue hover:bg-sky-blue/90">
                 Choose Different Mood
               </Button>
-            </Card>
+            </div>
           </div>
         </main>
       </div>
@@ -233,134 +229,39 @@ const ActivityGenerator = () => {
             )}
           </div>
 
-          {/* Activity Card */}
-          <Card className="bg-white/90 backdrop-blur-sm border-0 shadow-xl mb-8 overflow-hidden">
-            {/* Activity Header */}
-            <div className="bg-gradient-to-r from-sky-blue to-lavender-soft p-6 text-white relative">
-              <div className="flex justify-between items-start">
-                <div className="flex-1">
-                  <h2 className="text-2xl font-baloo font-bold mb-2">{currentActivity.title}</h2>
-                  <p className="font-poppins text-white/90 mb-4">{currentActivity.description}</p>
-                  
-                  <div className="flex flex-wrap gap-2">
-                    <Badge className={`${difficultyColors[currentActivity.difficulty]} border-0`}>
-                      {currentActivity.difficulty}
-                    </Badge>
-                    <Badge className="bg-white/20 text-white border-white/30">
-                      <Clock className="w-3 h-3 mr-1" />
-                      {currentActivity.estimatedTime}
-                    </Badge>
-                    <Badge className="bg-white/20 text-white border-white/30">
-                      <Users className="w-3 h-3 mr-1" />
-                      Ages {currentActivity.ageRange}
-                    </Badge>
-                  </div>
-                </div>
-                
-                <div className="flex gap-2">
-                  <Button
-                    onClick={handleFavorite}
-                    variant="ghost"
-                    className={`text-white hover:bg-white/20 ${
-                      user && defaultChildProfile && isFavorite(defaultChildProfile.id, currentActivity.id) ? 'text-red-300' : ''
-                    }`}
-                    disabled={!user || !defaultChildProfile}
-                  >
-                    <Heart 
-                      className={`w-4 h-4 ${
-                        user && defaultChildProfile && isFavorite(defaultChildProfile.id, currentActivity.id) ? 'fill-current' : ''
-                      }`} 
-                    />
-                  </Button>
-                  
-                  <Button
-                    onClick={generateNewActivity}
-                    variant="ghost"
-                    className="text-white hover:bg-white/20"
-                    disabled={activities.length <= 1}
-                  >
-                    <Shuffle className="w-4 h-4" />
-                  </Button>
-                </div>
+          {/* Comprehensive Activity Card */}
+          <div className="mb-8">
+            <ComprehensiveActivityCard
+              activity={currentActivity}
+              onFavorite={handleFavorite}
+              onShuffle={generateNewActivity}
+              onComplete={handleCompleteActivity}
+              isFavorite={user && defaultChildProfile ? isFavorite(defaultChildProfile.id, currentActivity.id) : false}
+              isCompleted={isCompleted}
+              canShuffle={activities.length > 1}
+            />
+          </div>
+
+          {/* Post-completion options */}
+          {isCompleted && (
+            <div className="text-center mb-8">
+              <div className="flex gap-4 justify-center">
+                <Button
+                  onClick={generateNewActivity}
+                  className="bg-sky-blue hover:bg-sky-blue/90 text-white font-baloo"
+                >
+                  Try Another Activity
+                </Button>
+                <Button
+                  onClick={() => navigate("/mood-selector")}
+                  variant="outline"
+                  className="font-baloo"
+                >
+                  Check My Mood Again
+                </Button>
               </div>
             </div>
-
-            {/* Activity Content */}
-            <div className="p-6">
-              {/* Materials */}
-              <div className="mb-6">
-                <h3 className="font-baloo font-semibold text-lg mb-3 text-gray-800">What you'll need:</h3>
-                <div className="flex flex-wrap gap-2">
-                  {currentActivity.materials.map((material, index) => (
-                    <Badge key={index} variant="outline" className="bg-sage-green/10 text-sage-green border-sage-green/30">
-                      {material}
-                    </Badge>
-                  ))}
-                </div>
-              </div>
-
-              {/* Steps */}
-              <div className="mb-6">
-                <h3 className="font-baloo font-semibold text-lg mb-4 text-gray-800">Let's do this together!</h3>
-                <div className="space-y-3">
-                  {currentActivity.steps.map((step, index) => (
-                    <div key={index} className="flex gap-3">
-                      <div className="w-6 h-6 bg-sky-blue text-white rounded-full flex items-center justify-center text-sm font-poppins font-semibold flex-shrink-0 mt-0.5">
-                        {index + 1}
-                      </div>
-                      <p className="font-poppins text-gray-700 flex-1">{step}</p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Emotional Goal */}
-              <div className="bg-gradient-to-r from-mint-soft to-sage-green/20 p-4 rounded-lg mb-6">
-                <h4 className="font-baloo font-semibold text-gray-800 mb-2">Why this helps:</h4>
-                <p className="font-poppins text-gray-700">{currentActivity.emotionalGoal}</p>
-              </div>
-
-              {/* Completion Section */}
-              {!isCompleted ? (
-                <div className="border-t pt-6">
-                  <div className="text-center">
-                    <Button
-                      onClick={handleCompleteActivity}
-                      size="lg"
-                      className="bg-gradient-to-r from-sage-green to-mint-soft hover:from-sage-green/90 hover:to-mint-soft/90 text-white font-baloo text-xl px-8 py-4 rounded-full"
-                    >
-                      <CheckCircle className="w-5 h-5 mr-2" />
-                      I Did It! Mark as Complete
-                    </Button>
-                  </div>
-                </div>
-              ) : (
-                <div className="border-t pt-6 text-center">
-                  <div className="bg-gradient-to-r from-sage-green/20 to-mint-soft/20 p-6 rounded-lg mb-6">
-                    <CheckCircle className="w-12 h-12 text-sage-green mx-auto mb-3" />
-                    <h3 className="font-baloo font-bold text-xl text-gray-800 mb-2">Awesome work! 🎉</h3>
-                    <p className="font-poppins text-gray-600">You completed this activity! How are you feeling now?</p>
-                  </div>
-                  
-                  <div className="flex gap-4 justify-center">
-                    <Button
-                      onClick={generateNewActivity}
-                      className="bg-sky-blue hover:bg-sky-blue/90 text-white font-baloo"
-                    >
-                      Try Another Activity
-                    </Button>
-                    <Button
-                      onClick={() => navigate("/mood-selector")}
-                      variant="outline"
-                      className="font-baloo"
-                    >
-                      Check My Mood Again
-                    </Button>
-                  </div>
-                </div>
-              )}
-            </div>
-          </Card>
+          )}
 
           {/* Mascot */}
           <div className="text-center">
