@@ -23,7 +23,7 @@ const MoodSelector = () => {
   
   const [selectedChildId, setSelectedChildId] = useState(preSelectedChildId || "");
   const [selectedPrimaryMood, setSelectedPrimaryMood] = useState("");
-  const [selectedSubMoods, setSelectedSubMoods] = useState<string[]>([]);
+  const [selectedSubMood, setSelectedSubMood] = useState<string>("");
   
   // Determine initial step based on user authentication, profile availability, and pre-selection
   const getInitialStep = () => {
@@ -127,27 +127,23 @@ const MoodSelector = () => {
 
   const handlePrimaryMoodSelect = (moodId: string) => {
     setSelectedPrimaryMood(moodId);
-    setSelectedSubMoods([]);
+    setSelectedSubMood("");
     setStep(2);
   };
 
-  const handleSubMoodToggle = (subMood: string) => {
-    setSelectedSubMoods(prev => 
-      prev.includes(subMood) 
-        ? prev.filter(m => m !== subMood)
-        : [...prev, subMood]
-    );
+  const handleSubMoodSelect = (subMood: string) => {
+    setSelectedSubMood(subMood);
   };
 
   const handleNext = async () => {
-    console.log('Proceeding with mood:', selectedPrimaryMood, 'sub-moods:', selectedSubMoods);
+    console.log('Proceeding with mood:', selectedPrimaryMood, 'sub-mood:', selectedSubMood);
     
     // Only save mood log to database if authenticated and has a child profile selected
     if (user && selectedChildId) {
       const moodData = {
         child_profile_id: selectedChildId,
         mood: selectedPrimaryMood,
-        sub_mood: selectedSubMoods.join(', ') || undefined,
+        sub_mood: selectedSubMood || undefined,
       };
 
       try {
@@ -161,7 +157,7 @@ const MoodSelector = () => {
     // Store mood data for ActivityGenerator (works for both anonymous and authenticated users)
     const moodDataForActivity = {
       primaryMood: selectedPrimaryMood,
-      subMoods: selectedSubMoods,
+      subMoods: selectedSubMood ? [selectedSubMood] : [],
       childProfileId: selectedChildId || undefined,
       isAnonymous: !user || !selectedChildId
     };
@@ -365,7 +361,7 @@ const MoodSelector = () => {
                 )}
               </h2>
               <p className="text-lg font-poppins text-gray-600">
-                You can pick more than one! Or skip if none feel right.
+                Pick the one that best describes how you feel, or skip if none feel right.
               </p>
             </div>
 
@@ -374,11 +370,11 @@ const MoodSelector = () => {
                 <Card 
                   key={subMood}
                   className={`p-6 cursor-pointer border-2 transition-all duration-300 hover:shadow-lg ${
-                    selectedSubMoods.includes(subMood) 
+                    selectedSubMood === subMood 
                       ? 'border-sky-blue bg-sky-blue/10' 
                       : 'border-gray-200 bg-white/80 hover:border-gray-300'
                   }`}
-                  onClick={() => handleSubMoodToggle(subMood)}
+                  onClick={() => handleSubMoodSelect(subMood)}
                 >
                   <p className="font-poppins text-center text-gray-700">
                     {subMood}
