@@ -113,7 +113,7 @@ const ChildAnalytics = () => {
 
           {/* Analytics Content */}
           <div className="bg-white/80 backdrop-blur-sm rounded-xl shadow-lg p-8 border border-white/30">
-            <CaregiverAnalytics />
+            <CaregiverAnalytics childProfile={child} />
           </div>
         </div>
       </main>
