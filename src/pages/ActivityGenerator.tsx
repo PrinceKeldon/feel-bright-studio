@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -318,7 +317,7 @@ const ActivityGenerator = () => {
                   }
                 </p>
                 
-                {seedingStatus === 'needed' && (
+                {(seedingStatus === 'needed' || seedingStatus === 'seeding') && (
                   <div className="bg-blue-50 p-4 rounded-lg">
                     <p className="text-sm font-poppins text-blue-800 mb-3">
                       We can add more diverse activities to give you better variety!
