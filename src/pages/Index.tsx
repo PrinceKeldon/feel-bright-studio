@@ -11,6 +11,7 @@ import SignupPrompt from "@/components/SignupPrompt";
 import { useAuth } from "@/hooks/useAuth";
 import { useSubscription } from "@/hooks/useSubscription";
 import { useAnonymousUsage } from "@/hooks/useAnonymousUsage";
+
 const Index = () => {
   const navigate = useNavigate();
   const {
@@ -59,7 +60,7 @@ const Index = () => {
 
       {/* Hero Section */}
       <main className="relative z-10 flex flex-col items-center justify-center px-6 py-12 text-center">
-        <div className="animate-fade-in-up bg-slate-50">
+        <div className="animate-fade-in-up">
           <MascotWizard />
         </div>
         
