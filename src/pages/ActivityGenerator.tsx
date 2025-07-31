@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, AlertCircle, RefreshCw } from "lucide-react";
+import { ArrowLeft, AlertCircle, RefreshCw, Database } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
 import FloatingElements from "@/components/FloatingElements";
 import Navigation from "@/components/Navigation";
@@ -15,6 +15,7 @@ import { useActivityHistory } from "@/hooks/useActivityHistory";
 import { useMoodLogs } from "@/hooks/useMoodLogs";
 import { useChildProfiles } from "@/hooks/useChildProfiles";
 import { useAuth } from "@/hooks/useAuth";
+import { seedDiverseActivities, checkSeedingNeeded } from "@/utils/activitySeeder";
 
 const ActivityGenerator = () => {
   const navigate = useNavigate();
@@ -30,6 +31,7 @@ const ActivityGenerator = () => {
   const [activityRating, setActivityRating] = useState<number>(0);
   const [notes, setNotes] = useState("");
   const [retryCount, setRetryCount] = useState(0);
+  const [seedingStatus, setSeedingStatus] = useState<'checking' | 'needed' | 'seeding' | 'complete' | 'error'>('checking');
   
   // Load mood data from localStorage on component mount
   useEffect(() => {
@@ -49,25 +51,56 @@ const ActivityGenerator = () => {
     }
   }, [navigate]);
 
-  // Use the primary mood from moodData
+  // Check if database seeding is needed
+  useEffect(() => {
+    const checkAndSeed = async () => {
+      try {
+        setSeedingStatus('checking');
+        const needsSeeding = await checkSeedingNeeded();
+        
+        if (needsSeeding) {
+          setSeedingStatus('needed');
+          // Don't auto-seed in production, let user decide
+          if (process.env.NODE_ENV === 'development') {
+            setSeedingStatus('seeding');
+            const result = await seedDiverseActivities();
+            console.log('Seeding result:', result);
+            setSeedingStatus('complete');
+            toast({
+              title: "Database Enhanced!",
+              description: `Added ${result.success} diverse activities to improve variety.`,
+            });
+          }
+        } else {
+          setSeedingStatus('complete');
+        }
+      } catch (error) {
+        console.error('Seeding check failed:', error);
+        setSeedingStatus('error');
+      }
+    };
+    
+    checkAndSeed();
+  }, [toast]);
+
   const mood = moodData?.primaryMood || 'happy';
   const subMoods = moodData?.subMoods || [];
   
-  // Use the first child profile as default, or null if no profiles
   const defaultChildProfile = profiles.length > 0 ? profiles[0] : null;
   const childProfileId = moodData?.childProfileId || defaultChildProfile?.id || "";
   const childAge = defaultChildProfile?.age;
   
   const { data: activities = [], isLoading, error, refetch } = useActivitiesByMood(mood, childAge);
   
-  // Use intelligent activity selection with enhanced logging
+  // Use intelligent activity selection with enhanced diversity
   const {
     selectedActivity: currentActivity,
     generateNewActivity,
     canGenerateNew,
     availableCount,
     activityScore,
-    scoredActivities
+    scoredActivities,
+    sessionStats
   } = useIntelligentActivitySelection(activities, {
     mood,
     subMoods,
@@ -78,24 +111,27 @@ const ActivityGenerator = () => {
   const { completeActivity } = useActivityHistory(childProfileId);
   const { createMoodLog } = useMoodLogs(childProfileId);
 
-  // Enhanced logging for debugging
+  // Enhanced logging for debugging with diversity info
   useEffect(() => {
     if (activities.length > 0) {
-      console.log('Activity generation debug:', {
+      console.log('Diversified activity generation debug:', {
         mood,
         subMoods,
         totalActivities: activities.length,
         availableAfterScoring: availableCount,
         selectedActivity: currentActivity?.title,
+        selectedCategory: currentActivity?.category,
         activityScore,
+        sessionStats,
         topActivities: scoredActivities.slice(0, 3).map(a => ({
           title: a.activity.title,
+          category: a.activity.category,
           score: a.score,
-          tags: a.activity.tags
+          tags: a.activity.tags.slice(0, 4)
         }))
       });
     }
-  }, [activities, mood, subMoods, availableCount, currentActivity, activityScore, scoredActivities]);
+  }, [activities, mood, subMoods, availableCount, currentActivity, activityScore, scoredActivities, sessionStats]);
 
   // Log mood when component mounts (if user is authenticated and has child profiles)
   useEffect(() => {
@@ -117,16 +153,17 @@ const ActivityGenerator = () => {
       setIsCompleted(false);
       setActivityRating(0);
       setNotes("");
-      console.log('Generated new activity:', {
+      console.log('Generated diversified activity:', {
         activity: currentActivity?.title,
+        category: currentActivity?.category,
         subMoods: subMoods,
         score: activityScore,
-        availableCount: availableCount
+        sessionStats
       });
     } else {
       toast({
-        title: "No more activities available",
-        description: `You've seen all ${availableCount} activities for this mood combination. Try refreshing or choosing a different mood!`,
+        title: "Explored all options!",
+        description: `You've discovered all ${availableCount} activities for this mood. Great job exploring!`,
       });
     }
   };
@@ -136,8 +173,28 @@ const ActivityGenerator = () => {
     await refetch();
     toast({
       title: "Refreshing activities...",
-      description: "Looking for new activities that match your mood.",
+      description: "Looking for new diversified activities that match your mood.",
     });
+  };
+
+  const handleSeedDatabase = async () => {
+    try {
+      setSeedingStatus('seeding');
+      const result = await seedDiverseActivities();
+      setSeedingStatus('complete');
+      toast({
+        title: "Database Enhanced Successfully!",
+        description: `Added ${result.success} diverse activities. Try refreshing to see new options!`,
+      });
+      await refetch(); // Refresh activities after seeding
+    } catch (error) {
+      setSeedingStatus('error');
+      toast({
+        title: "Seeding failed",
+        description: "There was an error adding new activities. Please try again later.",
+        variant: "destructive",
+      });
+    }
   };
 
   const handleFavorite = async () => {
@@ -222,8 +279,13 @@ const ActivityGenerator = () => {
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-sky-blue mx-auto mb-4"></div>
           <p className="font-poppins text-gray-600">
-            {!moodData ? "Loading your mood selection..." : "Finding the perfect activity for you..."}
+            {!moodData ? "Loading your mood selection..." : "Finding diverse activities for you..."}
           </p>
+          {seedingStatus === 'seeding' && (
+            <p className="font-poppins text-sm text-blue-600 mt-2">
+              Adding new activities to enhance variety...
+            </p>
+          )}
         </div>
       </div>
     );
@@ -251,16 +313,23 @@ const ActivityGenerator = () => {
                 <p className="font-poppins text-gray-600">
                   {error 
                     ? "We're having some technical difficulties right now." 
-                    : `We're working on finding the perfect activities for your ${mood} mood${subMoods.length > 0 ? ` when you're ${subMoods.join(' and ')}` : ''}.`
+                    : `We're working on finding diverse activities for your ${mood} mood${subMoods.length > 0 ? ` when you're ${subMoods.join(' and ')}` : ''}.`
                   }
                 </p>
                 
-                {activities.length > 0 && (
+                {seedingStatus === 'needed' && (
                   <div className="bg-blue-50 p-4 rounded-lg">
-                    <p className="text-sm font-poppins text-blue-800">
-                      Debug info: Found {activities.length} activities for "{mood}" mood, 
-                      but having trouble matching them to your specific feelings.
+                    <p className="text-sm font-poppins text-blue-800 mb-3">
+                      We can add more diverse activities to give you better variety!
                     </p>
+                    <Button 
+                      onClick={handleSeedDatabase}
+                      className="bg-blue-600 hover:bg-blue-700 text-white font-baloo text-sm"
+                      disabled={seedingStatus === 'seeding'}
+                    >
+                      <Database className="w-4 h-4 mr-2" />
+                      {seedingStatus === 'seeding' ? 'Adding Activities...' : 'Add More Activities'}
+                    </Button>
                   </div>
                 )}
               </div>
@@ -282,36 +351,7 @@ const ActivityGenerator = () => {
                 >
                   Choose Different Mood
                 </Button>
-                
-                {retryCount > 1 && (
-                  <Button 
-                    onClick={() => {
-                      // Reset mood data to trigger a fresh start
-                      localStorage.removeItem('moodData');
-                      navigate("/mood-selector");
-                    }}
-                    variant="outline"
-                    className="font-baloo text-purple-600 border-purple-600 hover:bg-purple-50"
-                  >
-                    Start Over
-                  </Button>
-                )}
               </div>
-              
-              {process.env.NODE_ENV === 'development' && (
-                <div className="mt-6 p-4 bg-gray-50 rounded-lg text-left">
-                  <h4 className="font-semibold text-sm text-gray-800 mb-2">Developer Debug Info:</h4>
-                  <pre className="text-xs text-gray-600 overflow-auto">
-                    {JSON.stringify({
-                      mood,
-                      subMoods,
-                      activitiesFound: activities.length,
-                      error: error,
-                      retryCount
-                    }, null, 2)}
-                  </pre>
-                </div>
-              )}
             </div>
           </div>
         </main>
@@ -329,7 +369,7 @@ const ActivityGenerator = () => {
         <div className="max-w-4xl mx-auto">
           <BreadcrumbNav items={breadcrumbItems} />
           
-          {/* Enhanced Header with Sub-mood Context and Activity Variety Info */}
+          {/* Enhanced Header with Diversity Information */}
           <div className="text-center mb-8">
             <div className="flex items-center justify-center gap-3 mb-4">
               <span className="text-4xl">{moodEmojis[mood as keyof typeof moodEmojis] || '😊'}</span>
@@ -345,18 +385,27 @@ const ActivityGenerator = () => {
                 {currentActivity && activityScore > 0 && (
                   <div className="inline-flex items-center gap-2 bg-white/60 backdrop-blur-sm rounded-full px-4 py-2">
                     <span className="text-sm font-poppins text-gray-700">
-                      ✨ Matched to your feelings (Score: {activityScore})
+                      ✨ Smart-matched activity (Score: {activityScore})
                     </span>
                   </div>
                 )}
               </div>
             )}
+            
+            {/* Enhanced availability and diversity info */}
             {availableCount > 1 && (
               <div className="bg-white/40 backdrop-blur-sm rounded-lg p-3 mb-4 inline-block">
                 <p className="font-poppins text-sm text-gray-600">
-                  🎯 {availableCount} activities available for this mood combination
-                  <br />
-                  <span className="text-xs">This one was intelligently selected based on your specific feelings</span>
+                  🎯 {availableCount} diverse activities available 
+                  {sessionStats?.viewedCount > 0 && (
+                    <>
+                      <br />
+                      <span className="text-xs">
+                        You've explored {sessionStats.viewedCount} so far • 
+                        Categories tried: {Object.keys(sessionStats?.categoryDistribution || {}).join(', ')}
+                      </span>
+                    </>
+                  )}
                 </p>
               </div>
             )}
@@ -376,32 +425,40 @@ const ActivityGenerator = () => {
             />
           </div>
 
-          {/* Enhanced debug information for development */}
+          {/* Enhanced debug information showing diversity metrics */}
           {process.env.NODE_ENV === 'development' && scoredActivities.length > 0 && (
             <div className="mb-8 bg-white/60 backdrop-blur-sm rounded-lg p-4">
               <h3 className="font-baloo font-semibold text-lg mb-3">
-                🔧 Activity Selection Debug (Dev Mode)
+                🔧 Diversified Activity Selection (Dev Mode)
               </h3>
               <div className="text-sm font-poppins space-y-2">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div>
-                    <h4 className="font-semibold mb-2">Selection Summary:</h4>
+                    <h4 className="font-semibold mb-2">Selection Info:</h4>
                     <ul className="space-y-1 text-xs">
                       <li>Mood: <strong>{mood}</strong></li>
                       <li>Sub-moods: <strong>{subMoods.join(', ') || 'None'}</strong></li>
-                      <li>Activities found: <strong>{activities.length}</strong></li>
-                      <li>Activities scored: <strong>{scoredActivities.length}</strong></li>
+                      <li>Total found: <strong>{activities.length}</strong></li>
+                      <li>Viewed this session: <strong>{sessionStats?.viewedCount || 0}</strong></li>
                     </ul>
                   </div>
                   <div>
-                    <h4 className="font-semibold mb-2">Top Scoring Activities:</h4>
+                    <h4 className="font-semibold mb-2">Category Diversity:</h4>
+                    {Object.entries(sessionStats?.categoryDistribution || {}).map(([cat, count]) => (
+                      <div key={cat} className="text-xs">
+                        {cat}: {count} activity{count !== 1 ? 'ies' : ''}
+                      </div>
+                    ))}
+                  </div>
+                  <div>
+                    <h4 className="font-semibold mb-2">Top Candidates:</h4>
                     {scoredActivities.slice(0, 3).map((item, index) => (
                       <div key={item.activity.id} className="text-xs mb-1">
                         <span className={index === 0 ? 'font-bold text-green-700' : 'text-gray-600'}>
-                          {index + 1}. {item.activity.title} (Score: {item.score})
+                          {index + 1}. {item.activity.title.slice(0, 20)}...
                         </span>
-                        <div className="text-xs text-gray-500 ml-4">
-                          Tags: {item.activity.tags.slice(0, 4).join(', ')}
+                        <div className="text-xs text-gray-500">
+                          {item.activity.category} • Score: {item.score}
                         </div>
                       </div>
                     ))}
@@ -420,7 +477,7 @@ const ActivityGenerator = () => {
                   className="bg-sky-blue hover:bg-sky-blue/90 text-white font-baloo"
                   disabled={!canGenerateNew}
                 >
-                  {canGenerateNew ? 'Try Another Activity' : 'All Activities Tried'}
+                  {canGenerateNew ? 'Try Another Activity' : 'All Activities Explored!'}
                 </Button>
                 <Button
                   onClick={() => {
