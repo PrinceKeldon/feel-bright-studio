@@ -197,64 +197,6 @@ const ActivityGenerator = () => {
     }
   };
 
-  const handleFavorite = async () => {
-    if (!currentActivity) return;
-    
-    if (!user || !defaultChildProfile) {
-      toast({
-        title: "Sign in required",
-        description: "Please sign in to save favorite activities.",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    try {
-      if (isFavorite(defaultChildProfile.id, currentActivity.id)) {
-        await removeFromFavorites(defaultChildProfile.id, currentActivity.id);
-      } else {
-        await addToFavorites(defaultChildProfile.id, currentActivity.id);
-      }
-    } catch (error) {
-      console.error('Error toggling favorite:', error);
-    }
-  };
-
-  const handleCompleteActivity = async () => {
-    if (!currentActivity || !user || !defaultChildProfile) {
-      if (!user) {
-        toast({
-          title: "Sign in to track progress",
-          description: "Create an account to save your completed activities!",
-        });
-      }
-      setIsCompleted(true);
-      return;
-    }
-
-    try {
-      const subMoodText = subMoods.length > 0 ? ` - ${subMoods.join(', ')}` : '';
-      await completeActivity(
-        currentActivity.id,
-        defaultChildProfile.id,
-        currentActivity.title,
-        `${mood}${subMoodText}`,
-        notes,
-        activityRating,
-        parseInt(currentActivity.estimatedTime)
-      );
-      
-      setIsCompleted(true);
-      toast({
-        title: "Amazing work! 🎉",
-        description: "You completed an activity and it's been added to your journey!",
-      });
-    } catch (error) {
-      console.error('Error completing activity:', error);
-      setIsCompleted(true); // Still mark as completed locally
-    }
-  };
-
   const breadcrumbItems = [
     { label: "How are you feeling?", path: "/mood-selector" },
     { label: `${mood} Activity`, path: "/activity" }
@@ -501,6 +443,64 @@ const ActivityGenerator = () => {
       </main>
     </div>
   );
+
+  async function handleFavorite() {
+    if (!currentActivity) return;
+    
+    if (!user || !defaultChildProfile) {
+      toast({
+        title: "Sign in required",
+        description: "Please sign in to save favorite activities.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    try {
+      if (isFavorite(defaultChildProfile.id, currentActivity.id)) {
+        await removeFromFavorites(defaultChildProfile.id, currentActivity.id);
+      } else {
+        await addToFavorites(defaultChildProfile.id, currentActivity.id);
+      }
+    } catch (error) {
+      console.error('Error toggling favorite:', error);
+    }
+  }
+
+  async function handleCompleteActivity() {
+    if (!currentActivity || !user || !defaultChildProfile) {
+      if (!user) {
+        toast({
+          title: "Sign in to track progress",
+          description: "Create an account to save your completed activities!",
+        });
+      }
+      setIsCompleted(true);
+      return;
+    }
+
+    try {
+      const subMoodText = subMoods.length > 0 ? ` - ${subMoods.join(', ')}` : '';
+      await completeActivity(
+        currentActivity.id,
+        defaultChildProfile.id,
+        currentActivity.title,
+        `${mood}${subMoodText}`,
+        notes,
+        activityRating,
+        parseInt(currentActivity.estimatedTime)
+      );
+      
+      setIsCompleted(true);
+      toast({
+        title: "Amazing work! 🎉",
+        description: "You completed an activity and it's been added to your journey!",
+      });
+    } catch (error) {
+      console.error('Error completing activity:', error);
+      setIsCompleted(true); // Still mark as completed locally
+    }
+  }
 };
 
 export default ActivityGenerator;
