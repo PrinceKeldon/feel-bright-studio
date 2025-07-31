@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -95,7 +94,7 @@ const Navigation = ({ userRole, isAuthenticated, showProfileCount = true }: Navi
                 {item.badge !== undefined && showProfileCount && (
                   <Badge 
                     variant="secondary" 
-                    className="bg-sky-blue/20 text-sky-blue text-xs px-2 py-0.5"
+                    className="bg-orange-100 text-orange-600 text-xs px-2 py-0.5"
                   >
                     {item.badge}
                   </Badge>
@@ -106,7 +105,7 @@ const Navigation = ({ userRole, isAuthenticated, showProfileCount = true }: Navi
               )}
             </div>
             {isActive && (
-              <div className="absolute right-2 w-2 h-2 bg-sky-blue rounded-full animate-pulse" />
+              <div className="absolute right-2 w-2 h-2 bg-orange-500 rounded-full animate-pulse" />
             )}
           </Link>
         );
@@ -121,9 +120,9 @@ const Navigation = ({ userRole, isAuthenticated, showProfileCount = true }: Navi
           {/* Logo */}
           <Link 
             to="/" 
-            className="text-2xl font-baloo font-bold text-gray-800 hover:text-sky-blue transition-colors group"
+            className="text-2xl font-baloo font-bold text-orange-500 hover:text-orange-600 transition-colors group"
           >
-            <span className="group-hover:animate-pulse">WonderWiz</span>
+            <span className="group-hover:animate-pulse">WonderWizAI</span>
           </Link>
 
           {/* Desktop Navigation */}
@@ -144,7 +143,7 @@ const Navigation = ({ userRole, isAuthenticated, showProfileCount = true }: Navi
                 
                 <div className="flex items-center gap-2">
                   <Avatar className="w-9 h-9 border-2 border-white/30">
-                    <AvatarFallback className="bg-sky-blue/20 text-sky-blue text-sm font-semibold">
+                    <AvatarFallback className="bg-orange-100 text-orange-600 text-sm font-semibold">
                       <User className="w-4 h-4" />
                     </AvatarFallback>
                   </Avatar>
@@ -174,7 +173,7 @@ const Navigation = ({ userRole, isAuthenticated, showProfileCount = true }: Navi
                   onClick={() => navigate("/pricing")}
                   variant="ghost"
                   size="sm"
-                  className="text-coral-warm hover:text-coral-warm/80 hover:bg-coral-warm/10 transition-all duration-200 font-poppins"
+                  className="text-orange-500 hover:text-orange-600 hover:bg-orange-50 transition-all duration-200 font-poppins"
                 >
                   <Crown className="w-4 h-4 mr-2" />
                   Start Free Trial
@@ -206,8 +205,8 @@ const Navigation = ({ userRole, isAuthenticated, showProfileCount = true }: Navi
               >
                 <div className="flex flex-col h-full">
                   <div className="flex items-center gap-2 mb-8">
-                    <span className="text-xl font-baloo font-bold text-gray-800">
-                      WonderWiz
+                    <span className="text-xl font-baloo font-bold text-orange-500">
+                      WonderWizAI
                     </span>
                   </div>
                   
@@ -218,9 +217,9 @@ const Navigation = ({ userRole, isAuthenticated, showProfileCount = true }: Navi
                   <div className="border-t border-gray-200 pt-6 space-y-4">
                     {actuallyAuthenticated ? (
                       <>
-                        <div className="flex items-center gap-3 p-3 bg-sky-blue/10 rounded-xl">
+                        <div className="flex items-center gap-3 p-3 bg-orange-50 rounded-xl">
                           <Avatar className="w-10 h-10">
-                            <AvatarFallback className="bg-sky-blue/20 text-sky-blue text-sm">
+                            <AvatarFallback className="bg-orange-100 text-orange-600 text-sm">
                               <User className="w-4 h-4" />
                             </AvatarFallback>
                           </Avatar>
@@ -235,7 +234,7 @@ const Navigation = ({ userRole, isAuthenticated, showProfileCount = true }: Navi
                         </div>
                         
                         {/* Mobile Subscription Status */}
-                        <div className="p-3 bg-coral-warm/10 rounded-xl">
+                        <div className="p-3 bg-orange-50 rounded-xl">
                           <SubscriptionStatus />
                         </div>
                         
@@ -271,7 +270,7 @@ const Navigation = ({ userRole, isAuthenticated, showProfileCount = true }: Navi
                             navigate("/pricing");
                             setIsOpen(false);
                           }}
-                          className="w-full bg-coral-warm hover:bg-coral-warm/90 text-white font-poppins"
+                          className="w-full bg-orange-500 hover:bg-orange-600 text-white font-poppins"
                         >
                           <Crown className="w-4 h-4 mr-2" />
                           Start Free Trial

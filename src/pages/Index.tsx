@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -38,22 +39,28 @@ const Index = () => {
       return () => clearTimeout(timer);
     }
   }, [user, shouldShowSignupPrompt]);
+  
   const handleGetStarted = () => {
     navigate("/mood-selector");
   };
+  
   const handleCaregiverLogin = () => {
     navigate("/auth");
   };
+  
   const handleDashboard = () => {
     navigate("/dashboard");
   };
+  
   const handleStartTrial = () => {
     navigate("/auth");
   };
+  
   const trialActive = isTrialActive();
   const trialDaysLeft = getTrialDaysRemaining();
   const remainingPrompts = getRemainingPrompts();
-  return <div className="min-h-screen bg-gradient-to-br from-baby-blue via-lavender-soft to-mint-soft relative overflow-hidden">
+  
+  return <div className="min-h-screen bg-gradient-to-br from-baby-blue via-orange-100 to-yellow-100 relative overflow-hidden">
       <FloatingElements />
       
       <Navigation userRole={userRole} isAuthenticated={!!user} />
@@ -67,70 +74,70 @@ const Index = () => {
         <div className="max-w-4xl mx-auto space-y-8 animate-fade-in-up" style={{
         animationDelay: '0.2s'
       }}>
-          <h2 className="text-4xl md:text-6xl font-baloo font-bold text-gray-800 leading-tight">
+          <h2 className="text-4xl md:text-6xl font-baloo font-bold text-orange-500 leading-tight">
             Every feeling deserves
             <br />
-            <span className="text-sky-blue">a little wonder</span>
+            <span className="text-orange-600">a little wonder</span>
           </h2>
           
-          <p className="text-lg md:text-xl font-poppins text-gray-600 max-w-2xl mx-auto">
+          <p className="text-lg md:text-xl font-poppins text-gray-700 max-w-2xl mx-auto">
             Tap how you're feeling — I'll match you with a calming craft, 
             playful project, or energy-boosting activity.
           </p>
 
           {/* About Section */}
-          <div className="mt-8 p-6 bg-white/60 backdrop-blur-sm rounded-2xl border border-white/30 max-w-3xl mx-auto">
+          <div className="mt-8 p-6 bg-white/70 backdrop-blur-sm rounded-2xl border border-orange-200/30 max-w-3xl mx-auto">
             <p className="text-base font-poppins text-gray-700 leading-relaxed">
-              <strong className="text-sky-blue font-baloo">WonderWizAI</strong> is a magical web and tablet app that helps children ages 5–10 process emotions through screen-free, creative projects. Kids pick how they feel, then receive personalized prompts — like crafts, expressive builds, or energetic challenges using household materials. Each activity supports emotional regulation and imaginative play, with caregiver support and insight tools built in.
+              <strong className="text-orange-500 font-baloo">WonderWizAI</strong> is a magical web and tablet app that helps children ages 5–10 process emotions through screen-free, creative projects. Kids pick how they feel, then receive personalized prompts — like crafts, expressive builds, or energetic challenges using household materials. Each activity supports emotional regulation and imaginative play, with caregiver support and insight tools built in.
             </p>
           </div>
 
           {/* Primary CTA for Children */}
           <div className="space-y-4">
-            <Button onClick={handleGetStarted} size="lg" className="bg-sky-blue hover:bg-sky-blue/90 text-white font-baloo text-xl px-8 py-6 rounded-full shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105">
+            <Button onClick={handleGetStarted} size="lg" className="bg-baby-blue hover:bg-blue-400 text-white font-baloo text-xl px-8 py-6 rounded-full shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105">
               <Sparkles className="w-6 h-6 mr-3" />
               Get Started - No Account Needed!
             </Button>
             
-            <p className="text-sm font-poppins text-gray-500 max-w-md mx-auto">
+            <p className="text-sm font-poppins text-gray-600 max-w-md mx-auto">
               Perfect for kids ages 5-10. No sign-up required to start feeling better right away! ✨
             </p>
           </div>
 
           {/* Enhanced Value Proposition for Authenticated Users */}
-          {user && <Card className="bg-gradient-to-r from-coral-warm/10 to-sky-blue/10 border-coral-warm/20 p-6 max-w-2xl mx-auto mt-8">
+          {user && <Card className="bg-gradient-to-r from-orange-100/60 to-yellow-100/60 border-orange-300/30 p-6 max-w-2xl mx-auto mt-8">
               <div className="text-center space-y-4">
                 <h3 className="font-baloo font-semibold text-xl text-gray-800 flex items-center justify-center gap-2">
-                  <Crown className="w-5 h-5 text-coral-warm" />
+                  <Crown className="w-5 h-5 text-orange-500" />
                   Welcome back to WonderWiz!
                 </h3>
                 
                 {subscription?.tier === 'free' ? <div className="space-y-4">
                     <div className="flex items-center justify-center gap-4 text-sm font-poppins">
                       <div className="flex items-center gap-1">
-                        <Zap className="w-4 h-4 text-coral-warm" />
+                        <Zap className="w-4 h-4 text-orange-500" />
                         <span>Daily prompts: {remainingPrompts === -1 ? 'Unlimited' : remainingPrompts}</span>
                       </div>
                     </div>
                     
                     {remainingPrompts === 0 ? <div className="space-y-2">
-                        <p className="text-coral-warm font-poppins font-medium">
+                        <p className="text-orange-600 font-poppins font-medium">
                           You've used your daily prompt! 
                         </p>
-                        <Button onClick={() => navigate('/pricing')} className="bg-coral-warm hover:bg-coral-warm/90 text-white font-baloo">
+                        <Button onClick={() => navigate('/pricing')} className="bg-orange-500 hover:bg-orange-600 text-white font-baloo">
                           <Crown className="w-4 h-4 mr-2" />
                           Start 14-Day Free Trial
                         </Button>
-                      </div> : <Button onClick={() => navigate('/pricing')} variant="outline" className="border-coral-warm text-coral-warm hover:bg-coral-warm/10 font-baloo">
+                      </div> : <Button onClick={() => navigate('/pricing')} variant="outline" className="border-orange-500 text-orange-600 hover:bg-orange-50 font-baloo">
                         <Crown className="w-4 h-4 mr-2" />
                         Unlock Unlimited Activities
                       </Button>}
                   </div> : <div className="space-y-3">
                     <div className="flex items-center justify-center gap-2">
-                      <Badge className="bg-coral-warm/20 text-coral-warm border-coral-warm/30">
+                      <Badge className="bg-orange-100 text-orange-600 border-orange-300">
                         {subscription?.tier === 'wonder' ? 'Wonder Plan' : 'Wonder+ Plan'}
                       </Badge>
-                      {trialActive && <Badge variant="outline" className="border-sunshine-yellow text-sunshine-yellow">
+                      {trialActive && <Badge variant="outline" className="border-yellow-400 text-yellow-600">
                           <Clock className="w-3 h-3 mr-1" />
                           Trial: {trialDaysLeft} days left
                         </Badge>}
@@ -140,7 +147,7 @@ const Index = () => {
                       Enjoy unlimited activities and premium features!
                     </p>
                     
-                    {trialActive && trialDaysLeft <= 3 && <Button onClick={() => navigate('/pricing')} className="bg-coral-warm hover:bg-coral-warm/90 text-white font-baloo">
+                    {trialActive && trialDaysLeft <= 3 && <Button onClick={() => navigate('/pricing')} className="bg-orange-500 hover:bg-orange-600 text-white font-baloo">
                         Upgrade to Continue
                       </Button>}
                   </div>}
@@ -152,24 +159,24 @@ const Index = () => {
             <div className="flex items-center justify-between">
               <div className="text-left">
                 <h3 className="font-baloo font-semibold text-lg mb-2 flex items-center">
-                  <Shield className="w-5 h-5 mr-2 text-sage-green" />
+                  <Shield className="w-5 h-5 mr-2 text-baby-blue" />
                   For Parents & Educators
                 </h3>
                 <p className="font-poppins text-sm text-gray-600 mb-4">
                   {user ? "Track mood patterns, save favorites, and get insights with your account" : "Sign up for free and get a 14-day Wonder Plan trial with unlimited prompts!"}
                 </p>
                 <div className="flex flex-wrap gap-2 text-xs">
-                  <span className="px-2 py-1 bg-sage-green/20 text-sage-green rounded-full">COPPA Compliant</span>
-                  <span className="px-2 py-1 bg-sky-blue/20 text-sky-blue rounded-full">Child Privacy First</span>
-                  <span className="px-2 py-1 bg-coral-warm/20 text-coral-warm rounded-full">14-Day Free Trial</span>
+                  <span className="px-2 py-1 bg-baby-blue/20 text-baby-blue rounded-full">COPPA Compliant</span>
+                  <span className="px-2 py-1 bg-yellow-400/20 text-yellow-600 rounded-full">Child Privacy First</span>
+                  <span className="px-2 py-1 bg-orange-100 text-orange-600 rounded-full">14-Day Free Trial</span>
                 </div>
               </div>
               <div className="ml-4">
-                {user ? <Button onClick={handleDashboard} className="bg-sage-green hover:bg-sage-green/90 text-white font-baloo">
+                {user ? <Button onClick={handleDashboard} className="bg-baby-blue hover:bg-blue-400 text-white font-baloo">
                     <Users className="w-4 h-4 mr-2" />
                     My Dashboard
                   </Button> : <div className="space-y-2">
-                    <Button onClick={handleStartTrial} className="bg-coral-warm hover:bg-coral-warm/90 text-white font-baloo">
+                    <Button onClick={handleStartTrial} className="bg-orange-500 hover:bg-orange-600 text-white font-baloo">
                       <Crown className="w-4 h-4 mr-2" />
                       Start Free Trial
                     </Button>
@@ -188,8 +195,8 @@ const Index = () => {
         animationDelay: '0.4s'
       }}>
           <Card className="p-6 bg-white/80 backdrop-blur-sm border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-2">
-            <div className="w-12 h-12 bg-coral-warm/20 rounded-full flex items-center justify-center mb-4 mx-auto">
-              <Heart className="w-6 h-6 text-coral-warm" />
+            <div className="w-12 h-12 bg-orange-100 rounded-full flex items-center justify-center mb-4 mx-auto">
+              <Heart className="w-6 h-6 text-orange-500" />
             </div>
             <h3 className="font-baloo font-semibold text-lg mb-2">Feel Better</h3>
             <p className="font-poppins text-sm text-gray-600">
@@ -198,8 +205,8 @@ const Index = () => {
           </Card>
           
           <Card className="p-6 bg-white/80 backdrop-blur-sm border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-2">
-            <div className="w-12 h-12 bg-sunshine-yellow/20 rounded-full flex items-center justify-center mb-4 mx-auto">
-              <Sparkles className="w-6 h-6 text-sunshine-yellow" />
+            <div className="w-12 h-12 bg-yellow-100 rounded-full flex items-center justify-center mb-4 mx-auto">
+              <Sparkles className="w-6 h-6 text-yellow-500" />
             </div>
             <h3 className="font-baloo font-semibold text-lg mb-2">Get Creative</h3>
             <p className="font-poppins text-sm text-gray-600">
@@ -208,8 +215,8 @@ const Index = () => {
           </Card>
           
           <Card className="p-6 bg-white/80 backdrop-blur-sm border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-2">
-            <div className="w-12 h-12 bg-sage-green/20 rounded-full flex items-center justify-center mb-4 mx-auto">
-              <Users className="w-6 h-6 text-sage-green" />
+            <div className="w-12 h-12 bg-baby-blue/20 rounded-full flex items-center justify-center mb-4 mx-auto">
+              <Users className="w-6 h-6 text-baby-blue" />
             </div>
             <h3 className="font-baloo font-semibold text-lg mb-2">Stay Connected</h3>
             <p className="font-poppins text-sm text-gray-600">
