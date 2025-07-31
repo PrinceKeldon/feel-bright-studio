@@ -68,7 +68,12 @@ const SUB_MOOD_CONCEPTS = {
   'when things are unfair': ['justice', 'fairness', 'expression', 'calm'],
   'wanting something': ['patience', 'gratitude', 'perspective', 'hope'],
   'need more energy': ['movement', 'physical', 'active', 'fun'],
-  'need something new': ['creative', 'explore', 'adventure', 'discovery']
+  'need something new': ['creative', 'explore', 'adventure', 'discovery'],
+  'i have too much energy': ['movement', 'physical', 'active', 'release', 'exercise'],
+  'i can\'t stop worrying': ['calm', 'breathing', 'mindful', 'relax', 'anxiety'],
+  'something made me cry': ['comfort', 'gentle', 'soothing', 'express', 'emotion'],
+  'i need a challenge': ['problem-solving', 'creative', 'learn', 'skill', 'complex'],
+  'i can\'t do something': ['patience', 'problem-solving', 'calm', 'perspective', 'help']
 };
 
 export const useIntelligentActivitySelection = (
@@ -78,13 +83,20 @@ export const useIntelligentActivitySelection = (
   const [selectedActivityId, setSelectedActivityId] = useState<string | null>(null);
   const [viewedActivityIds, setViewedActivityIds] = useState<Set<string>>(new Set());
   
-  // Enhanced scoring algorithm with much more flexible matching
+  // Enhanced scoring algorithm with guaranteed activity delivery
   const scoredActivities = useMemo(() => {
     if (!activities.length) return [];
     
+    console.log('Starting activity scoring with enhanced algorithm...', {
+      totalActivities: activities.length,
+      mood: options.mood,
+      subMoods: options.subMoods,
+      childAge: options.childAge
+    });
+    
     const scored: ActivityScore[] = activities.map(activity => {
-      let score = 0;
-      const reasons: string[] = [];
+      let score = 10; // Start with base score to ensure activities are always shown
+      const reasons: string[] = ['Base score'];
       
       // Convert all tags to lowercase for comparison
       const activityTags = activity.tags.map(tag => tag.toLowerCase());
@@ -98,73 +110,76 @@ export const useIntelligentActivitySelection = (
         subMoods
       });
       
-      // Base mood match - much more flexible
+      // Enhanced mood matching with guaranteed minimum score
       let moodMatch = false;
       
-      // 1. Direct mood match in tags
-      if (activityTags.some(tag => tag.includes(mood) || mood.includes(tag))) {
-        score += 15;
+      // 1. Direct mood match in tags - highest priority
+      const directMoodMatches = activityTags.filter(tag => 
+        tag.includes(mood) || mood.includes(tag)
+      );
+      if (directMoodMatches.length > 0) {
+        score += 25;
         moodMatch = true;
-        reasons.push('Direct mood match');
+        reasons.push(`Direct mood matches: ${directMoodMatches.join(', ')}`);
       }
       
-      // 2. Semantic mood match
+      // 2. Semantic mood match - second priority
       const semanticMoodTags = SEMANTIC_MOOD_MAPPING[mood] || [];
       const semanticMatches = semanticMoodTags.filter(semanticTag => 
-        activityTags.some(tag => tag.includes(semanticTag.toLowerCase()) || semanticTag.toLowerCase().includes(tag))
+        activityTags.some(tag => 
+          tag.includes(semanticTag.toLowerCase()) || 
+          semanticTag.toLowerCase().includes(tag)
+        )
       );
       
       if (semanticMatches.length > 0) {
-        score += 10 + (semanticMatches.length * 3);
+        score += 15 + (semanticMatches.length * 5);
         moodMatch = true;
         reasons.push(`Semantic mood matches: ${semanticMatches.join(', ')}`);
       }
       
-      // 3. Category-based mood matching (fallback)
-      if (!moodMatch) {
-        // If no direct/semantic match, give points for category alignment
-        if ((mood === 'anxious' || mood === 'sad' || mood === 'scared') && activity.category === 'mindful') {
-          score += 8;
+      // 3. Category-based mood matching - fallback but still valuable
+      if (!moodMatch || score < 20) {
+        if (['anxious', 'sad', 'scared'].includes(mood) && activity.category === 'mindful') {
+          score += 12;
           moodMatch = true;
-          reasons.push('Category-based mood match (mindful for calming)');
-        } else if ((mood === 'frustrated' || mood === 'angry') && activity.category === 'physical') {
-          score += 8;
+          reasons.push('Category match: mindful for calming moods');
+        } else if (['frustrated', 'angry'].includes(mood) && activity.category === 'physical') {
+          score += 12;
           moodMatch = true;
-          reasons.push('Category-based mood match (physical for release)');
-        } else if ((mood === 'bored' || mood === 'happy') && activity.category === 'creative') {
-          score += 8;
+          reasons.push('Category match: physical for release');
+        } else if (['bored', 'happy', 'excited'].includes(mood) && 
+                   ['creative', 'outdoor'].includes(activity.category)) {
+          score += 12;
           moodMatch = true;
-          reasons.push('Category-based mood match (creative for engagement)');
+          reasons.push('Category match: engaging activities for positive moods');
         }
       }
       
-      // If still no match, give minimal points to ensure some activities are shown
-      if (!moodMatch) {
-        score += 2;
-        reasons.push('Fallback match');
-      }
-      
-      // Enhanced sub-mood matching
+      // Enhanced sub-mood matching with better scoring
       if (subMoods.length > 0) {
         subMoods.forEach(subMood => {
           // Direct sub-mood match in tags
-          const directMatch = activityTags.some(tag => 
+          const directSubMoodMatches = activityTags.filter(tag => 
             tag.includes(subMood) || subMood.includes(tag)
           );
           
-          if (directMatch) {
-            score += 25;
-            reasons.push(`Direct sub-mood match: ${subMood}`);
+          if (directSubMoodMatches.length > 0) {
+            score += 30;
+            reasons.push(`Direct sub-mood match: ${subMood} -> ${directSubMoodMatches.join(', ')}`);
           } else {
             // Semantic sub-mood matching
             const conceptTags = SUB_MOOD_CONCEPTS[subMood] || [];
             const conceptMatches = conceptTags.filter(concept => 
-              activityTags.some(tag => tag.includes(concept.toLowerCase()) || concept.toLowerCase().includes(tag))
+              activityTags.some(tag => 
+                tag.includes(concept.toLowerCase()) || 
+                concept.toLowerCase().includes(tag)
+              )
             );
             
             if (conceptMatches.length > 0) {
-              score += 15 * conceptMatches.length;
-              reasons.push(`Concept matches for "${subMood}": ${conceptMatches.join(', ')}`);
+              score += 20 + (conceptMatches.length * 3);
+              reasons.push(`Sub-mood concept matches for "${subMood}": ${conceptMatches.join(', ')}`);
             }
           }
         });
@@ -176,52 +191,63 @@ export const useIntelligentActivitySelection = (
                         (activity.ageRange === '5-7' && options.childAge <= 7) ||
                         (activity.ageRange === '8-10' && options.childAge >= 8);
         if (ageMatch) {
-          score += 10;
+          score += 8;
           reasons.push('Age appropriate');
         }
       }
       
-      // Variety bonus - penalize recently viewed activities
+      // Variety bonus - encourage trying new activities
       if (viewedActivityIds.has(activity.id)) {
-        score -= 20;
-        reasons.push('Recently viewed penalty');
+        score -= 15; // Reduced penalty to ensure activities still show
+        reasons.push('Recently viewed penalty (reduced)');
       }
       
       // Category and difficulty bonuses
       const categoryBonus = {
-        'mindful': 8,
-        'creative': 6,
-        'physical': 5,
+        'mindful': 6,
+        'creative': 5,
+        'physical': 4,
         'outdoor': 4,
         'indoor': 3
       };
       score += categoryBonus[activity.category] || 3;
+      reasons.push(`Category bonus: ${activity.category}`);
       
-      const difficultyBonus = { 'easy': 5, 'medium': 3, 'hard': 1 };
+      const difficultyBonus = { 'easy': 4, 'medium': 3, 'hard': 2 };
       score += difficultyBonus[activity.difficulty];
+      reasons.push(`Difficulty bonus: ${activity.difficulty}`);
       
-      // Duration preference (15-30 minutes is sweet spot)
+      // Duration preference (shorter activities preferred for better engagement)
       const duration = parseInt(activity.estimatedTime);
-      if (duration >= 15 && duration <= 30) score += 5;
-      if (duration > 45) score -= 3;
+      if (duration >= 10 && duration <= 25) {
+        score += 3;
+        reasons.push('Optimal duration');
+      }
+      if (duration > 45) {
+        score -= 2;
+        reasons.push('Long duration penalty');
+      }
       
       console.log(`Activity "${activity.title}" scored ${score} points:`, reasons);
       
       return { activity, score, reasons };
     });
     
-    // Sort by score descending and filter out very low scores
-    const filtered = scored
-      .filter(item => item.score >= 3) // Ensure some minimum relevance
-      .sort((a, b) => b.score - a.score);
+    // Sort by score descending - removed minimum score filter to guarantee activities
+    const sorted = scored.sort((a, b) => b.score - a.score);
     
-    console.log('Top scored activities:', filtered.slice(0, 3).map(item => ({
-      title: item.activity.title,
-      score: item.score,
-      reasons: item.reasons
-    })));
+    console.log('Activity scoring complete:', {
+      totalActivities: sorted.length,
+      topActivities: sorted.slice(0, 3).map(item => ({
+        title: item.activity.title,
+        score: item.score,
+        topReasons: item.reasons.slice(0, 3)
+      })),
+      lowestScore: sorted[sorted.length - 1]?.score || 0,
+      averageScore: sorted.reduce((sum, item) => sum + item.score, 0) / sorted.length
+    });
     
-    return filtered;
+    return sorted;
   }, [activities, options, viewedActivityIds]);
   
   // Get current selected activity
@@ -232,24 +258,30 @@ export const useIntelligentActivitySelection = (
     return scoredActivities.find(item => item.activity.id === selectedActivityId)?.activity || null;
   }, [selectedActivityId, scoredActivities]);
   
-  // Generate new activity with weighted random selection
+  // Generate new activity with improved selection logic
   const generateNewActivity = () => {
-    if (scoredActivities.length === 0) return false;
+    if (scoredActivities.length === 0) {
+      console.warn('No scored activities available for generation');
+      return false;
+    }
     
-    // Get top candidates (up to 5)
-    const candidates = scoredActivities.slice(0, Math.min(5, scoredActivities.length));
+    // Get candidates, prioritizing unviewed activities
+    const unviewedCandidates = scoredActivities.filter(item => !viewedActivityIds.has(item.activity.id));
+    const finalCandidates = unviewedCandidates.length > 0 ? unviewedCandidates : scoredActivities;
     
-    // Filter out viewed activities if possible
-    const unviewedCandidates = candidates.filter(item => !viewedActivityIds.has(item.activity.id));
-    const finalCandidates = unviewedCandidates.length > 0 ? unviewedCandidates : candidates;
+    if (finalCandidates.length === 0) {
+      console.warn('No final candidates available');
+      return false;
+    }
     
-    if (finalCandidates.length === 0) return false;
+    // Take top candidates for weighted selection
+    const topCandidates = finalCandidates.slice(0, Math.min(5, finalCandidates.length));
     
-    // Weighted random selection
-    const totalScore = finalCandidates.reduce((sum, item) => sum + Math.max(item.score, 1), 0);
+    // Weighted random selection favoring higher scores
+    const totalScore = topCandidates.reduce((sum, item) => sum + Math.max(item.score, 1), 0);
     let random = Math.random() * totalScore;
     
-    for (const candidate of finalCandidates) {
+    for (const candidate of topCandidates) {
       random -= Math.max(candidate.score, 1);
       if (random <= 0) {
         const newActivityId = candidate.activity.id;
@@ -259,14 +291,26 @@ export const useIntelligentActivitySelection = (
         console.log('Selected new activity:', {
           title: candidate.activity.title,
           score: candidate.score,
-          reasons: candidate.reasons
+          reasons: candidate.reasons.slice(0, 3),
+          totalViewed: viewedActivityIds.size + 1
         });
         
         return true;
       }
     }
     
-    return false;
+    // Fallback - just select the first candidate
+    const fallbackCandidate = topCandidates[0];
+    const newActivityId = fallbackCandidate.activity.id;
+    setSelectedActivityId(newActivityId);
+    setViewedActivityIds(prev => new Set([...prev, newActivityId]));
+    
+    console.log('Fallback activity selected:', {
+      title: fallbackCandidate.activity.title,
+      score: fallbackCandidate.score
+    });
+    
+    return true;
   };
   
   // Initialize with first activity
@@ -279,7 +323,7 @@ export const useIntelligentActivitySelection = (
       console.log('Initial activity selected:', {
         title: firstActivity.activity.title,
         score: firstActivity.score,
-        reasons: firstActivity.reasons
+        reasons: firstActivity.reasons.slice(0, 3)
       });
     }
   }, [scoredActivities, selectedActivityId]);
