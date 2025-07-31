@@ -81,12 +81,18 @@ export const useCaregiverNotes = (activityId?: string, childProfileId?: string) 
         note_text: validateAndSanitizeText(noteData.note_text, 2000)
       });
 
+      // Ensure all required fields are present
+      const insertData = {
+        activity_id: validatedData.activity_id,
+        child_profile_id: validatedData.child_profile_id,
+        note_text: validatedData.note_text,
+        effectiveness_rating: validatedData.effectiveness_rating,
+        caregiver_id: user.id
+      };
+
       const { data, error } = await supabase
         .from('caregiver_notes')
-        .insert({
-          ...validatedData,
-          caregiver_id: user.id
-        })
+        .insert(insertData)
         .select()
         .single();
 

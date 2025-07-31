@@ -73,12 +73,18 @@ export const useChildProfiles = () => {
         name: validateAndSanitizeText(profileData.name, 100)
       });
 
+      // Ensure all required fields are present
+      const insertData = {
+        name: validatedData.name,
+        age: validatedData.age,
+        avatar: validatedData.avatar,
+        favorite_activities: validatedData.favorite_activities || [],
+        caregiver_id: user.id
+      };
+
       const { data, error } = await supabase
         .from('child_profiles')
-        .insert({
-          ...validatedData,
-          caregiver_id: user.id,
-        })
+        .insert(insertData)
         .select()
         .single();
 

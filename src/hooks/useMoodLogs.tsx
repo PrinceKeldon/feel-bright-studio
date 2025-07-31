@@ -74,9 +74,18 @@ export const useMoodLogs = (childProfileId?: string) => {
         sub_mood: moodData.sub_mood ? validateAndSanitizeText(moodData.sub_mood, 100) : undefined
       });
 
+      // Ensure all required fields are present
+      const insertData = {
+        child_profile_id: validatedData.child_profile_id,
+        mood: validatedData.mood,
+        sub_mood: validatedData.sub_mood,
+        intensity: validatedData.intensity,
+        notes: validatedData.notes
+      };
+
       const { data, error } = await supabase
         .from('mood_logs')
-        .insert(validatedData)
+        .insert(insertData)
         .select()
         .single();
 
