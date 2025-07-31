@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -218,10 +217,6 @@ const Pricing = () => {
                 </div>
                 <div className="flex items-center gap-2">
                   <Check className="w-4 h-4 text-coral-warm" />
-                  <span className="font-poppins text-sm">AI-enhanced prompt suggestions</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Check className="w-4 h-4 text-coral-warm" />
                   <span className="font-poppins text-sm">Printable activity cards + PDF reports</span>
                 </div>
                 <div className="flex items-center gap-2">
@@ -283,14 +278,6 @@ const Pricing = () => {
                 <div className="flex items-center gap-2">
                   <Check className="w-4 h-4 text-sky-blue" />
                   <span className="font-poppins text-sm">Priority support + onboarding</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Check className="w-4 h-4 text-sky-blue" />
-                  <span className="font-poppins text-sm">Monthly export pack (usage logs, summary reports)</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Check className="w-4 h-4 text-sky-blue" />
-                  <span className="font-poppins text-sm">Covers scale overhead (AI queries, storage, exports)</span>
                 </div>
               </div>
 
