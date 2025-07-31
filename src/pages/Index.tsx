@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -94,7 +93,7 @@ const Index = () => {
 
           {/* Primary CTA for Children */}
           <div className="space-y-4">
-            <Button onClick={handleGetStarted} size="lg" className="bg-baby-blue hover:bg-blue-400 text-white font-baloo text-xl px-8 py-6 rounded-full shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105">
+            <Button onClick={handleGetStarted} size="lg" className="bg-red-500 hover:bg-red-600 text-white font-baloo text-xl px-8 py-6 rounded-full shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105">
               <Sparkles className="w-6 h-6 mr-3" />
               Get Started - No Account Needed!
             </Button>
@@ -124,11 +123,11 @@ const Index = () => {
                         <p className="text-orange-600 font-poppins font-medium">
                           You've used your daily prompt! 
                         </p>
-                        <Button onClick={() => navigate('/pricing')} className="bg-orange-500 hover:bg-orange-600 text-white font-baloo">
+                        <Button onClick={() => navigate('/pricing')} className="bg-red-500 hover:bg-red-600 text-white font-baloo">
                           <Crown className="w-4 h-4 mr-2" />
                           Start 14-Day Free Trial
                         </Button>
-                      </div> : <Button onClick={() => navigate('/pricing')} variant="outline" className="border-orange-500 text-orange-600 hover:bg-orange-50 font-baloo">
+                      </div> : <Button onClick={() => navigate('/pricing')} variant="outline" className="border-red-500 text-red-600 hover:bg-red-50 font-baloo">
                         <Crown className="w-4 h-4 mr-2" />
                         Unlock Unlimited Activities
                       </Button>}
@@ -147,7 +146,7 @@ const Index = () => {
                       Enjoy unlimited activities and premium features!
                     </p>
                     
-                    {trialActive && trialDaysLeft <= 3 && <Button onClick={() => navigate('/pricing')} className="bg-orange-500 hover:bg-orange-600 text-white font-baloo">
+                    {trialActive && trialDaysLeft <= 3 && <Button onClick={() => navigate('/pricing')} className="bg-red-500 hover:bg-red-600 text-white font-baloo">
                         Upgrade to Continue
                       </Button>}
                   </div>}
@@ -159,24 +158,24 @@ const Index = () => {
             <div className="flex items-center justify-between">
               <div className="text-left">
                 <h3 className="font-baloo font-semibold text-lg mb-2 flex items-center">
-                  <Shield className="w-5 h-5 mr-2 text-baby-blue" />
+                  <Shield className="w-5 h-5 mr-2 text-red-500" />
                   For Parents & Educators
                 </h3>
                 <p className="font-poppins text-sm text-gray-600 mb-4">
                   {user ? "Track mood patterns, save favorites, and get insights with your account" : "Sign up for free and get a 14-day Wonder Plan trial with unlimited prompts!"}
                 </p>
                 <div className="flex flex-wrap gap-2 text-xs">
-                  <span className="px-2 py-1 bg-baby-blue/20 text-baby-blue rounded-full">COPPA Compliant</span>
+                  <span className="px-2 py-1 bg-red-500/20 text-red-600 rounded-full">COPPA Compliant</span>
                   <span className="px-2 py-1 bg-yellow-400/20 text-yellow-600 rounded-full">Child Privacy First</span>
                   <span className="px-2 py-1 bg-orange-100 text-orange-600 rounded-full">14-Day Free Trial</span>
                 </div>
               </div>
               <div className="ml-4">
-                {user ? <Button onClick={handleDashboard} className="bg-baby-blue hover:bg-blue-400 text-white font-baloo">
+                {user ? <Button onClick={handleDashboard} className="bg-red-500 hover:bg-red-600 text-white font-baloo">
                     <Users className="w-4 h-4 mr-2" />
                     My Dashboard
                   </Button> : <div className="space-y-2">
-                    <Button onClick={handleStartTrial} className="bg-orange-500 hover:bg-orange-600 text-white font-baloo">
+                    <Button onClick={handleStartTrial} className="bg-red-500 hover:bg-red-600 text-white font-baloo">
                       <Crown className="w-4 h-4 mr-2" />
                       Start Free Trial
                     </Button>
@@ -215,8 +214,8 @@ const Index = () => {
           </Card>
           
           <Card className="p-6 bg-white/80 backdrop-blur-sm border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-2">
-            <div className="w-12 h-12 bg-baby-blue/20 rounded-full flex items-center justify-center mb-4 mx-auto">
-              <Users className="w-6 h-6 text-baby-blue" />
+            <div className="w-12 h-12 bg-red-500/20 rounded-full flex items-center justify-center mb-4 mx-auto">
+              <Users className="w-6 h-6 text-red-500" />
             </div>
             <h3 className="font-baloo font-semibold text-lg mb-2">Stay Connected</h3>
             <p className="font-poppins text-sm text-gray-600">
