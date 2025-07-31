@@ -1,7 +1,10 @@
+
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
 import { useToast } from '@/components/ui/use-toast';
+import { secureLog, handleSecureError } from '@/utils/secureLogger';
+import { childProfileSchema, validateAndSanitizeText } from '@/utils/inputValidation';
 
 export interface ChildProfile {
   id: string;
@@ -44,9 +47,11 @@ export const useChildProfiles = () => {
       
       setProfiles(validProfiles);
     } catch (error: any) {
+      const secureError = handleSecureError(error, 'fetchChildProfiles');
+      secureLog.error('Error fetching child profiles:', secureError);
       toast({
         title: "Error fetching profiles",
-        description: error.message,
+        description: "Unable to load profiles at this time",
         variant: "destructive",
       });
     } finally {
@@ -62,10 +67,16 @@ export const useChildProfiles = () => {
     if (!user) return { error: 'User not authenticated' };
 
     try {
+      // Validate input
+      const validatedData = childProfileSchema.parse({
+        ...profileData,
+        name: validateAndSanitizeText(profileData.name, 100)
+      });
+
       const { data, error } = await supabase
         .from('child_profiles')
         .insert({
-          ...profileData,
+          ...validatedData,
           caregiver_id: user.id,
         })
         .select()
@@ -78,26 +89,39 @@ export const useChildProfiles = () => {
         setProfiles(prev => [...prev, data]);
         toast({
           title: "Profile created",
-          description: `${profileData.name}'s profile has been created successfully.`,
+          description: `${validatedData.name}'s profile has been created successfully.`,
         });
       }
 
       return { data, error: null };
     } catch (error: any) {
+      const secureError = handleSecureError(error, 'createChildProfile');
+      secureLog.error('Error creating child profile:', secureError);
+      
+      const errorMessage = error.name === 'ZodError' 
+        ? 'Please check your input and try again'
+        : 'Unable to create profile at this time';
+      
       toast({
         title: "Error creating profile",
-        description: error.message,
+        description: errorMessage,
         variant: "destructive",
       });
-      return { data: null, error };
+      return { data: null, error: secureError };
     }
   };
 
   const updateProfile = async (id: string, updates: Partial<ChildProfile>) => {
     try {
+      // Validate and sanitize updates
+      const sanitizedUpdates = { ...updates };
+      if (sanitizedUpdates.name) {
+        sanitizedUpdates.name = validateAndSanitizeText(sanitizedUpdates.name, 100);
+      }
+
       const { data, error } = await supabase
         .from('child_profiles')
-        .update(updates)
+        .update(sanitizedUpdates)
         .eq('id', id)
         .select()
         .single();
@@ -118,12 +142,14 @@ export const useChildProfiles = () => {
 
       return { data, error: null };
     } catch (error: any) {
+      const secureError = handleSecureError(error, 'updateChildProfile');
+      secureLog.error('Error updating child profile:', secureError);
       toast({
         title: "Error updating profile",
-        description: error.message,
+        description: "Unable to update profile at this time",
         variant: "destructive",
       });
-      return { data: null, error };
+      return { data: null, error: secureError };
     }
   };
 
@@ -144,12 +170,14 @@ export const useChildProfiles = () => {
 
       return { error: null };
     } catch (error: any) {
+      const secureError = handleSecureError(error, 'deleteChildProfile');
+      secureLog.error('Error deleting child profile:', secureError);
       toast({
         title: "Error deleting profile",
-        description: error.message,
+        description: "Unable to delete profile at this time",
         variant: "destructive",
       });
-      return { error };
+      return { error: secureError };
     }
   };
 

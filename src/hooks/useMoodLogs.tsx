@@ -4,6 +4,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
 import { useToast } from '@/components/ui/use-toast';
 import { useSubscription } from './useSubscription';
+import { secureLog, handleSecureError } from '@/utils/secureLogger';
+import { moodLogSchema, validateAndSanitizeText } from '@/utils/inputValidation';
 
 export interface MoodLog {
   id: string;
@@ -44,10 +46,11 @@ export const useMoodLogs = (childProfileId?: string) => {
       if (error) throw error;
       setMoodLogs(data || []);
     } catch (error: any) {
-      console.error('Error fetching mood logs:', error);
+      const secureError = handleSecureError(error, 'fetchMoodLogs');
+      secureLog.error('Error fetching mood logs:', secureError);
       toast({
         title: "Error fetching mood logs",
-        description: error.message,
+        description: "Unable to load mood logs at this time",
         variant: "destructive",
       });
     } finally {
@@ -63,9 +66,17 @@ export const useMoodLogs = (childProfileId?: string) => {
     if (!user) return { error: 'User not authenticated' };
 
     try {
+      // Validate input
+      const validatedData = moodLogSchema.parse({
+        ...moodData,
+        notes: moodData.notes ? validateAndSanitizeText(moodData.notes, 1000) : undefined,
+        mood: validateAndSanitizeText(moodData.mood, 50),
+        sub_mood: moodData.sub_mood ? validateAndSanitizeText(moodData.sub_mood, 100) : undefined
+      });
+
       const { data, error } = await supabase
         .from('mood_logs')
-        .insert(moodData)
+        .insert(validatedData)
         .select()
         .single();
 
@@ -75,7 +86,7 @@ export const useMoodLogs = (childProfileId?: string) => {
       await incrementMoodLogUsage();
 
       setMoodLogs(prev => [data, ...prev]);
-      console.log('Mood log created:', data);
+      secureLog.log('Mood log created successfully');
 
       toast({
         title: "Mood logged successfully!",
@@ -84,21 +95,40 @@ export const useMoodLogs = (childProfileId?: string) => {
 
       return { data, error: null };
     } catch (error: any) {
-      console.error('Error creating mood log:', error);
+      const secureError = handleSecureError(error, 'createMoodLog');
+      secureLog.error('Error creating mood log:', secureError);
+      
+      // Show user-friendly error message
+      const errorMessage = error.name === 'ZodError' 
+        ? 'Please check your input and try again'
+        : 'Unable to save mood log at this time';
+      
       toast({
         title: "Error saving mood",
-        description: error.message,
+        description: errorMessage,
         variant: "destructive",
       });
-      return { data: null, error };
+      return { data: null, error: secureError };
     }
   };
 
   const updateMoodLog = async (id: string, updates: Partial<MoodLog>) => {
     try {
+      // Validate and sanitize updates
+      const sanitizedUpdates = { ...updates };
+      if (sanitizedUpdates.notes) {
+        sanitizedUpdates.notes = validateAndSanitizeText(sanitizedUpdates.notes, 1000);
+      }
+      if (sanitizedUpdates.mood) {
+        sanitizedUpdates.mood = validateAndSanitizeText(sanitizedUpdates.mood, 50);
+      }
+      if (sanitizedUpdates.sub_mood) {
+        sanitizedUpdates.sub_mood = validateAndSanitizeText(sanitizedUpdates.sub_mood, 100);
+      }
+
       const { data, error } = await supabase
         .from('mood_logs')
-        .update(updates)
+        .update(sanitizedUpdates)
         .eq('id', id)
         .select()
         .single();
@@ -116,13 +146,14 @@ export const useMoodLogs = (childProfileId?: string) => {
 
       return { data, error: null };
     } catch (error: any) {
-      console.error('Error updating mood log:', error);
+      const secureError = handleSecureError(error, 'updateMoodLog');
+      secureLog.error('Error updating mood log:', secureError);
       toast({
         title: "Error updating mood log",
-        description: error.message,
+        description: "Unable to update mood log at this time",
         variant: "destructive",
       });
-      return { data: null, error };
+      return { data: null, error: secureError };
     }
   };
 

@@ -3,6 +3,8 @@ import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
 import { useToast } from '@/components/ui/use-toast';
+import { secureLog, handleSecureError } from '@/utils/secureLogger';
+import { validateAndSanitizeText } from '@/utils/inputValidation';
 
 export interface ActivityHistoryItem {
   id: string;
@@ -45,10 +47,11 @@ export const useActivityHistory = (childProfileId?: string) => {
       if (error) throw error;
       setHistory(data || []);
     } catch (error: any) {
-      console.error('Error fetching activity history:', error);
+      const secureError = handleSecureError(error, 'fetchActivityHistory');
+      secureLog.error('Error fetching activity history:', secureError);
       toast({
         title: "Error fetching history",
-        description: error.message,
+        description: "Unable to load activity history at this time",
         variant: "destructive",
       });
     } finally {
@@ -64,16 +67,26 @@ export const useActivityHistory = (childProfileId?: string) => {
     if (!user) return { error: 'User not authenticated' };
 
     try {
+      // Validate and sanitize input
+      const sanitizedData = {
+        ...historyData,
+        activity_title: validateAndSanitizeText(historyData.activity_title, 200),
+        notes: historyData.notes ? validateAndSanitizeText(historyData.notes, 1000) : undefined,
+        mood_context: historyData.mood_context ? validateAndSanitizeText(historyData.mood_context, 100) : undefined,
+        rating: historyData.rating && (historyData.rating < 1 || historyData.rating > 5) ? undefined : historyData.rating,
+        duration_minutes: historyData.duration_minutes && historyData.duration_minutes < 0 ? undefined : historyData.duration_minutes
+      };
+
       const { data, error } = await supabase
         .from('activity_history')
-        .insert(historyData)
+        .insert(sanitizedData)
         .select()
         .single();
 
       if (error) throw error;
 
       setHistory(prev => [data, ...prev]);
-      console.log('Activity history created:', data);
+      secureLog.log('Activity history entry created successfully');
 
       toast({
         title: "Activity completed!",
@@ -82,21 +95,34 @@ export const useActivityHistory = (childProfileId?: string) => {
 
       return { data, error: null };
     } catch (error: any) {
-      console.error('Error creating activity history:', error);
+      const secureError = handleSecureError(error, 'createActivityHistory');
+      secureLog.error('Error creating activity history:', secureError);
       toast({
         title: "Error saving activity",
-        description: error.message,
+        description: "Unable to save activity at this time",
         variant: "destructive",
       });
-      return { data: null, error };
+      return { data: null, error: secureError };
     }
   };
 
   const updateHistoryEntry = async (id: string, updates: Partial<ActivityHistoryItem>) => {
     try {
+      // Validate and sanitize updates
+      const sanitizedUpdates = { ...updates };
+      if (sanitizedUpdates.activity_title) {
+        sanitizedUpdates.activity_title = validateAndSanitizeText(sanitizedUpdates.activity_title, 200);
+      }
+      if (sanitizedUpdates.notes) {
+        sanitizedUpdates.notes = validateAndSanitizeText(sanitizedUpdates.notes, 1000);
+      }
+      if (sanitizedUpdates.mood_context) {
+        sanitizedUpdates.mood_context = validateAndSanitizeText(sanitizedUpdates.mood_context, 100);
+      }
+
       const { data, error } = await supabase
         .from('activity_history')
-        .update(updates)
+        .update(sanitizedUpdates)
         .eq('id', id)
         .select()
         .single();
@@ -114,13 +140,14 @@ export const useActivityHistory = (childProfileId?: string) => {
 
       return { data, error: null };
     } catch (error: any) {
-      console.error('Error updating activity history:', error);
+      const secureError = handleSecureError(error, 'updateActivityHistory');
+      secureLog.error('Error updating activity history:', secureError);
       toast({
         title: "Error updating activity",
-        description: error.message,
+        description: "Unable to update activity at this time",
         variant: "destructive",
       });
-      return { data: null, error };
+      return { data: null, error: secureError };
     }
   };
 

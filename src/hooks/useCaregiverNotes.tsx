@@ -3,6 +3,8 @@ import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
 import { useToast } from '@/hooks/use-toast';
+import { secureLog, handleSecureError } from '@/utils/secureLogger';
+import { caregiverNoteSchema, validateAndSanitizeText } from '@/utils/inputValidation';
 
 export interface CaregiverNote {
   id: string;
@@ -48,10 +50,11 @@ export const useCaregiverNotes = (activityId?: string, childProfileId?: string) 
       if (error) throw error;
       setNotes((data as CaregiverNote[]) || []);
     } catch (error: any) {
-      console.error('Error fetching caregiver notes:', error);
+      const secureError = handleSecureError(error, 'fetchCaregiverNotes');
+      secureLog.error('Error fetching caregiver notes:', secureError);
       toast({
         title: "Error loading notes",
-        description: error.message,
+        description: "Unable to load notes at this time",
         variant: "destructive",
       });
     } finally {
@@ -72,10 +75,16 @@ export const useCaregiverNotes = (activityId?: string, childProfileId?: string) 
     if (!user) return { error: 'User not authenticated' };
 
     try {
+      // Validate input
+      const validatedData = caregiverNoteSchema.parse({
+        ...noteData,
+        note_text: validateAndSanitizeText(noteData.note_text, 2000)
+      });
+
       const { data, error } = await supabase
         .from('caregiver_notes')
         .insert({
-          ...noteData,
+          ...validatedData,
           caregiver_id: user.id
         })
         .select()
@@ -92,13 +101,19 @@ export const useCaregiverNotes = (activityId?: string, childProfileId?: string) 
 
       return { data: newNote, error: null };
     } catch (error: any) {
-      console.error('Error creating note:', error);
+      const secureError = handleSecureError(error, 'createCaregiverNote');
+      secureLog.error('Error creating caregiver note:', secureError);
+      
+      const errorMessage = error.name === 'ZodError' 
+        ? 'Please check your input and try again'
+        : 'Unable to save note at this time';
+      
       toast({
         title: "Error saving note",
-        description: error.message,
+        description: errorMessage,
         variant: "destructive",
       });
-      return { data: null, error };
+      return { data: null, error: secureError };
     }
   };
 
@@ -107,9 +122,20 @@ export const useCaregiverNotes = (activityId?: string, childProfileId?: string) 
     effectiveness_rating: number;
   }) => {
     try {
+      // Validate and sanitize updates
+      const sanitizedUpdates = {
+        note_text: validateAndSanitizeText(updates.note_text, 2000),
+        effectiveness_rating: updates.effectiveness_rating
+      };
+
+      // Validate rating range
+      if (sanitizedUpdates.effectiveness_rating < 1 || sanitizedUpdates.effectiveness_rating > 5) {
+        throw new Error('Rating must be between 1 and 5');
+      }
+
       const { data, error } = await supabase
         .from('caregiver_notes')
-        .update(updates)
+        .update(sanitizedUpdates)
         .eq('id', noteId)
         .eq('caregiver_id', user?.id)
         .select()
@@ -129,13 +155,14 @@ export const useCaregiverNotes = (activityId?: string, childProfileId?: string) 
 
       return { data: updatedNote, error: null };
     } catch (error: any) {
-      console.error('Error updating note:', error);
+      const secureError = handleSecureError(error, 'updateCaregiverNote');
+      secureLog.error('Error updating caregiver note:', secureError);
       toast({
         title: "Error updating note",
-        description: error.message,
+        description: "Unable to update note at this time",
         variant: "destructive",
       });
-      return { data: null, error };
+      return { data: null, error: secureError };
     }
   };
 
@@ -155,13 +182,14 @@ export const useCaregiverNotes = (activityId?: string, childProfileId?: string) 
         description: "Your observation has been deleted.",
       });
     } catch (error: any) {
-      console.error('Error deleting note:', error);
+      const secureError = handleSecureError(error, 'deleteCaregiverNote');
+      secureLog.error('Error deleting caregiver note:', secureError);
       toast({
         title: "Error deleting note",
-        description: error.message,
+        description: "Unable to delete note at this time",
         variant: "destructive",
       });
-      throw error;
+      throw secureError;
     }
   };
 

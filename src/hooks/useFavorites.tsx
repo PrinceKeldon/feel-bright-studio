@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
 import { useToast } from '@/components/ui/use-toast';
+import { secureLog, handleSecureError } from '@/utils/secureLogger';
 
 export interface Favorite {
   id: string;
@@ -39,10 +40,11 @@ export const useFavorites = (childProfileId?: string) => {
       if (error) throw error;
       setFavorites(data || []);
     } catch (error: any) {
-      console.error('Error fetching favorites:', error);
+      const secureError = handleSecureError(error, 'fetchFavorites');
+      secureLog.error('Error fetching favorites:', secureError);
       toast({
         title: "Error fetching favorites",
-        description: error.message,
+        description: "Unable to load favorites at this time",
         variant: "destructive",
       });
     } finally {
@@ -56,6 +58,11 @@ export const useFavorites = (childProfileId?: string) => {
 
   const addToFavorites = async (childProfileId: string, activityId: string) => {
     if (!user) return { error: 'User not authenticated' };
+
+    // Basic input validation
+    if (!childProfileId || !activityId) {
+      return { error: 'Missing required parameters' };
+    }
 
     try {
       const { data, error } = await supabase
@@ -77,7 +84,9 @@ export const useFavorites = (childProfileId?: string) => {
 
       return { data, error: null };
     } catch (error: any) {
-      console.error('Error adding to favorites:', error);
+      const secureError = handleSecureError(error, 'addToFavorites');
+      secureLog.error('Error adding to favorites:', secureError);
+      
       if (error.code === '23505') { // Unique constraint violation
         toast({
           title: "Already in favorites",
@@ -87,15 +96,20 @@ export const useFavorites = (childProfileId?: string) => {
       } else {
         toast({
           title: "Error adding to favorites",
-          description: error.message,
+          description: "Unable to add to favorites at this time",
           variant: "destructive",
         });
       }
-      return { data: null, error };
+      return { data: null, error: secureError };
     }
   };
 
   const removeFromFavorites = async (childProfileId: string, activityId: string) => {
+    // Basic input validation
+    if (!childProfileId || !activityId) {
+      return { error: 'Missing required parameters' };
+    }
+
     try {
       const { error } = await supabase
         .from('favorites')
@@ -116,13 +130,14 @@ export const useFavorites = (childProfileId?: string) => {
 
       return { error: null };
     } catch (error: any) {
-      console.error('Error removing from favorites:', error);
+      const secureError = handleSecureError(error, 'removeFromFavorites');
+      secureLog.error('Error removing from favorites:', secureError);
       toast({
         title: "Error removing from favorites",
-        description: error.message,
+        description: "Unable to remove from favorites at this time",
         variant: "destructive",
       });
-      return { error };
+      return { error: secureError };
     }
   };
 
@@ -133,6 +148,10 @@ export const useFavorites = (childProfileId?: string) => {
   };
 
   const getFavoriteActivities = async (childProfileId: string) => {
+    if (!childProfileId) {
+      return { data: null, error: 'Missing child profile ID' };
+    }
+
     try {
       const { data, error } = await supabase
         .from('favorites')
@@ -152,8 +171,9 @@ export const useFavorites = (childProfileId?: string) => {
       if (error) throw error;
       return { data, error: null };
     } catch (error: any) {
-      console.error('Error fetching favorite activities:', error);
-      return { data: null, error };
+      const secureError = handleSecureError(error, 'getFavoriteActivities');
+      secureLog.error('Error fetching favorite activities:', secureError);
+      return { data: null, error: secureError };
     }
   };
 
