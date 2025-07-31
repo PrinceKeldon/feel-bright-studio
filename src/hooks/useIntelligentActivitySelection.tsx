@@ -80,12 +80,15 @@ export const useIntelligentActivitySelection = (
   activities: Activity[],
   options: SelectionOptions
 ) => {
-  const [selectedActivityId, setSelectedActivityId] = useState<string | null>(null);
+  const [selectedActivityIndex, setSelectedActivityIndex] = useState<number>(0);
   const [viewedActivityIds, setViewedActivityIds] = useState<Set<string>>(new Set());
   
   // Enhanced scoring algorithm with guaranteed activity delivery
   const scoredActivities = useMemo(() => {
-    if (!activities.length) return [];
+    if (!activities.length) {
+      console.log('No activities provided to scoring algorithm');
+      return [];
+    }
     
     console.log('Starting activity scoring with enhanced algorithm...', {
       totalActivities: activities.length,
@@ -250,13 +253,22 @@ export const useIntelligentActivitySelection = (
     return sorted;
   }, [activities, options, viewedActivityIds]);
   
-  // Get current selected activity
+  // Simplified selected activity logic - always return the activity at the current index
   const selectedActivity = useMemo(() => {
-    if (!selectedActivityId && scoredActivities.length > 0) {
-      return scoredActivities[0].activity;
+    if (scoredActivities.length === 0) {
+      console.log('No scored activities available, returning null');
+      return null;
     }
-    return scoredActivities.find(item => item.activity.id === selectedActivityId)?.activity || null;
-  }, [selectedActivityId, scoredActivities]);
+    
+    const activity = scoredActivities[selectedActivityIndex]?.activity || scoredActivities[0]?.activity;
+    console.log('Selected activity:', {
+      title: activity?.title,
+      index: selectedActivityIndex,
+      totalAvailable: scoredActivities.length
+    });
+    
+    return activity;
+  }, [scoredActivities, selectedActivityIndex]);
   
   // Generate new activity with improved selection logic
   const generateNewActivity = () => {
@@ -266,30 +278,42 @@ export const useIntelligentActivitySelection = (
     }
     
     // Get candidates, prioritizing unviewed activities
-    const unviewedCandidates = scoredActivities.filter(item => !viewedActivityIds.has(item.activity.id));
-    const finalCandidates = unviewedCandidates.length > 0 ? unviewedCandidates : scoredActivities;
+    const unviewedIndices = scoredActivities
+      .map((item, index) => ({ item, index }))
+      .filter(({ item }) => !viewedActivityIds.has(item.activity.id))
+      .map(({ index }) => index);
     
-    if (finalCandidates.length === 0) {
-      console.warn('No final candidates available');
+    const availableIndices = unviewedIndices.length > 0 ? unviewedIndices : 
+      scoredActivities.map((_, index) => index);
+    
+    if (availableIndices.length === 0) {
+      console.warn('No available indices for selection');
       return false;
     }
     
-    // Take top candidates for weighted selection
-    const topCandidates = finalCandidates.slice(0, Math.min(5, finalCandidates.length));
+    // Remove current index from available options if there are other choices
+    const otherIndices = availableIndices.filter(index => index !== selectedActivityIndex);
+    const finalIndices = otherIndices.length > 0 ? otherIndices : availableIndices;
+    
+    // Take top candidates for weighted selection (limit to 5)
+    const topIndices = finalIndices.slice(0, Math.min(5, finalIndices.length));
     
     // Weighted random selection favoring higher scores
+    const topCandidates = topIndices.map(index => scoredActivities[index]);
     const totalScore = topCandidates.reduce((sum, item) => sum + Math.max(item.score, 1), 0);
     let random = Math.random() * totalScore;
     
-    for (const candidate of topCandidates) {
+    for (let i = 0; i < topCandidates.length; i++) {
+      const candidate = topCandidates[i];
       random -= Math.max(candidate.score, 1);
       if (random <= 0) {
-        const newActivityId = candidate.activity.id;
-        setSelectedActivityId(newActivityId);
-        setViewedActivityIds(prev => new Set([...prev, newActivityId]));
+        const newIndex = topIndices[i];
+        setSelectedActivityIndex(newIndex);
+        setViewedActivityIds(prev => new Set([...prev, candidate.activity.id]));
         
         console.log('Selected new activity:', {
           title: candidate.activity.title,
+          index: newIndex,
           score: candidate.score,
           reasons: candidate.reasons.slice(0, 3),
           totalViewed: viewedActivityIds.size + 1
@@ -300,33 +324,27 @@ export const useIntelligentActivitySelection = (
     }
     
     // Fallback - just select the first candidate
-    const fallbackCandidate = topCandidates[0];
-    const newActivityId = fallbackCandidate.activity.id;
-    setSelectedActivityId(newActivityId);
-    setViewedActivityIds(prev => new Set([...prev, newActivityId]));
+    const fallbackIndex = topIndices[0];
+    const fallbackCandidate = scoredActivities[fallbackIndex];
+    setSelectedActivityIndex(fallbackIndex);
+    setViewedActivityIds(prev => new Set([...prev, fallbackCandidate.activity.id]));
     
     console.log('Fallback activity selected:', {
       title: fallbackCandidate.activity.title,
+      index: fallbackIndex,
       score: fallbackCandidate.score
     });
     
     return true;
   };
   
-  // Initialize with first activity
+  // Initialize viewed activities when first activity is shown
   useEffect(() => {
-    if (!selectedActivityId && scoredActivities.length > 0) {
-      const firstActivity = scoredActivities[0];
-      setSelectedActivityId(firstActivity.activity.id);
-      setViewedActivityIds(prev => new Set([...prev, firstActivity.activity.id]));
-      
-      console.log('Initial activity selected:', {
-        title: firstActivity.activity.title,
-        score: firstActivity.score,
-        reasons: firstActivity.reasons.slice(0, 3)
-      });
+    if (selectedActivity && !viewedActivityIds.has(selectedActivity.id)) {
+      setViewedActivityIds(prev => new Set([...prev, selectedActivity.id]));
+      console.log('Added initial activity to viewed list:', selectedActivity.title);
     }
-  }, [scoredActivities, selectedActivityId]);
+  }, [selectedActivity, viewedActivityIds]);
   
   // Check if more activities are available
   const canGenerateNew = scoredActivities.length > 1;
@@ -336,6 +354,15 @@ export const useIntelligentActivitySelection = (
   const activityScore = selectedActivity 
     ? scoredActivities.find(item => item.activity.id === selectedActivity.id)?.score || 0
     : 0;
+  
+  console.log('Hook state summary:', {
+    selectedActivity: selectedActivity?.title || 'null',
+    selectedActivityIndex,
+    totalScoredActivities: scoredActivities.length,
+    canGenerateNew,
+    activityScore,
+    viewedCount: viewedActivityIds.size
+  });
   
   return {
     selectedActivity,
