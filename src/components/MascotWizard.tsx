@@ -1,7 +1,5 @@
-
 import { Sparkles, Star } from "lucide-react";
 import { useState, useEffect } from "react";
-
 const MascotWizard = () => {
   // Define face emojis reflecting all mood categories
   const moodEmojis = [
@@ -17,18 +15,15 @@ const MascotWizard = () => {
   "😑", "😐", "🙄",
   // Frustrated
   "😤", "😠", "😡"];
-  
   const [currentEmojiIndex, setCurrentEmojiIndex] = useState(0);
-  
   useEffect(() => {
     const interval = setInterval(() => {
       setCurrentEmojiIndex(prevIndex => (prevIndex + 1) % moodEmojis.length);
     }, 2000);
     return () => clearInterval(interval);
   }, [moodEmojis.length]);
-
   return <div className="relative mb-8 rounded-sm">
-      <div className="-bottom-0 -bottom-0 mx-auto bg-gradient-to-br from-sky-blue to-purple-400 flex items-center justify-center shadow-2xl animate-gentle-bounce bg-slate-50 rounded-sm">
+      <div className="-bottom-0 -bottom-0 mx-auto bg-gradient-to-br from-white-white decoration-white-400 flex items-center justify-center shadow-2xl animate-gentle-bounce bg-slate-50 rounded-none">
         <div className="w-24 h-24 bg-white rounded-full flex items-center justify-center">
           <span className="text-6xl transition-all duration-300 ease-in-out">
             {moodEmojis[currentEmojiIndex]}
@@ -49,5 +44,4 @@ const MascotWizard = () => {
     }} />
     </div>;
 };
-
 export default MascotWizard;
