@@ -9,7 +9,7 @@ import {
   Menu, 
   Home, 
   Heart, 
-  Sparkles, 
+  Blocks, 
   BookOpen, 
   BarChart3, 
   LogIn,
@@ -52,7 +52,7 @@ const Navigation = ({ userRole, isAuthenticated, showProfileCount = true }: Navi
   const childNavItems: NavItem[] = [
     { path: "/", icon: Home, label: "Home", description: "Start your journey" },
     { path: "/mood-selector", icon: Heart, label: "How I Feel", description: "Choose your mood" },
-    { path: "/activity", icon: Sparkles, label: "Activity", description: "Fun activities" },
+    { path: "/activity", icon: Blocks, label: "Activity", description: "Fun activities" },
     { path: "/history", icon: BookOpen, label: "My Journey", description: "See your progress" },
   ];
 

@@ -68,15 +68,22 @@ const Index = () => {
         animationDelay: '0.2s'
       }}>
           <h2 className="text-4xl md:text-6xl font-baloo font-bold text-gray-800 leading-tight">
-            How are you feeling
+            Every feeling deserves
             <br />
-            <span className="text-sky-blue">today?</span>
+            <span className="text-sky-blue">a little wonder</span>
           </h2>
           
           <p className="text-lg md:text-xl font-poppins text-gray-600 max-w-2xl mx-auto">
-            I'm your magical imagination coach! Tell me how you're feeling, 
-            and I'll give you amazing screen-free activities to help you feel better.
+            Tap how you're feeling — I'll match you with a calming craft, 
+            playful project, or energy-boosting activity.
           </p>
+
+          {/* About Section */}
+          <div className="mt-8 p-6 bg-white/60 backdrop-blur-sm rounded-2xl border border-white/30 max-w-3xl mx-auto">
+            <p className="text-base font-poppins text-gray-700 leading-relaxed">
+              <strong className="text-sky-blue font-baloo">WonderWizAI</strong> is a magical web and tablet app that helps children ages 5–10 process emotions through screen-free, creative projects. Kids pick how they feel, then receive personalized prompts — like crafts, expressive builds, or energetic challenges using household materials. Each activity supports emotional regulation and imaginative play, with caregiver support and insight tools built in.
+            </p>
+          </div>
 
           {/* Primary CTA for Children */}
           <div className="space-y-4">
