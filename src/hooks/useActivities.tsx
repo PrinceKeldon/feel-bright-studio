@@ -233,69 +233,74 @@ export const useActivitiesByMood = (mood: string, childAge?: number) => {
   const [error, setError] = useState<string | null>(null);
   const { toast } = useToast();
 
-  useEffect(() => {
-    const fetchMoodActivities = async () => {
-      setIsLoading(true);
-      setError(null);
-      try {
-        console.log(`Fetching comprehensive activities for mood: ${mood}, age: ${childAge}`);
-        
-        let query = supabase
-          .from('activities')
-          .select('*')
-          .eq('mood', mood.toLowerCase())
-          .order('created_at', { ascending: false }); // Get newer activities first
+  const fetchMoodActivities = async () => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      console.log(`Fetching comprehensive activities for mood: ${mood}, age: ${childAge}`);
+      
+      let query = supabase
+        .from('activities')
+        .select('*')
+        .eq('mood', mood.toLowerCase())
+        .order('created_at', { ascending: false }); // Get newer activities first
 
-        // Add age filtering if provided
-        if (childAge) {
-          query = query
-            .lte('age_min', childAge)
-            .gte('age_max', childAge);
-        }
-
-        const { data: activities, error } = await query;
-
-        if (error) {
-          console.error('Error fetching mood activities:', error);
-          throw error;
-        }
-
-        console.log(`Found ${activities?.length || 0} activities for mood ${mood}`);
-        
-        if (activities && activities.length > 0) {
-          const transformedActivities = activities.map((activity) => transformDatabaseActivity(activity as DatabaseActivity));
-          console.log('Enhanced activities loaded with sub-mood intelligence:', {
-            count: transformedActivities.length,
-            mood: mood,
-            activities: transformedActivities.map(a => ({
-              title: a.title,
-              tags: a.tags,
-              subMoodTags: a.tags.filter(t => !['happy', 'sad', 'anxious', 'frustrated', 'bored', 'excited'].includes(t))
-            }))
-          });
-          setData(transformedActivities);
-        } else {
-          console.warn(`No activities found for mood: ${mood}`);
-          setData([]);
-        }
-      } catch (error: any) {
-        console.error('Error in useActivitiesByMood:', error);
-        setError(error.message || `Failed to load activities for ${mood} mood`);
-        toast({
-          title: "Error loading activities",
-          description: `Failed to load activities for ${mood} mood`,
-          variant: "destructive",
-        });
-        setData([]);
-      } finally {
-        setIsLoading(false);
+      // Add age filtering if provided
+      if (childAge) {
+        query = query
+          .lte('age_min', childAge)
+          .gte('age_max', childAge);
       }
-    };
 
+      const { data: activities, error } = await query;
+
+      if (error) {
+        console.error('Error fetching mood activities:', error);
+        throw error;
+      }
+
+      console.log(`Found ${activities?.length || 0} activities for mood ${mood}`);
+      
+      if (activities && activities.length > 0) {
+        const transformedActivities = activities.map((activity) => transformDatabaseActivity(activity as DatabaseActivity));
+        console.log('Enhanced activities loaded with sub-mood intelligence:', {
+          count: transformedActivities.length,
+          mood: mood,
+          activities: transformedActivities.map(a => ({
+            title: a.title,
+            tags: a.tags,
+            subMoodTags: a.tags.filter(t => !['happy', 'sad', 'anxious', 'frustrated', 'bored', 'excited'].includes(t))
+          }))
+        });
+        setData(transformedActivities);
+      } else {
+        console.warn(`No activities found for mood: ${mood}`);
+        setData([]);
+      }
+    } catch (error: any) {
+      console.error('Error in useActivitiesByMood:', error);
+      setError(error.message || `Failed to load activities for ${mood} mood`);
+      toast({
+        title: "Error loading activities",
+        description: `Failed to load activities for ${mood} mood`,
+        variant: "destructive",
+      });
+      setData([]);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
     if (mood) {
       fetchMoodActivities();
     }
   }, [mood, childAge, toast]);
 
-  return { data, isLoading, error };
+  return { 
+    data, 
+    isLoading, 
+    error, 
+    refetch: fetchMoodActivities 
+  };
 };
