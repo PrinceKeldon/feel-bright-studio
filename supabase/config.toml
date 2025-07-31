@@ -1,1 +1,5 @@
+
 project_id = "glcnrbhsstratfqrvrsw"
+
+[functions.seed-activities]
+verify_jwt = false

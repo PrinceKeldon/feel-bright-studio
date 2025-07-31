@@ -15,7 +15,7 @@ import { useActivityHistory } from "@/hooks/useActivityHistory";
 import { useMoodLogs } from "@/hooks/useMoodLogs";
 import { useChildProfiles } from "@/hooks/useChildProfiles";
 import { useAuth } from "@/hooks/useAuth";
-import { seedDiverseActivities, checkSeedingNeeded } from "@/utils/activitySeeder";
+import { supabase } from "@/integrations/supabase/client";
 
 const ActivityGenerator = () => {
   const navigate = useNavigate();
@@ -51,37 +51,33 @@ const ActivityGenerator = () => {
     }
   }, [navigate]);
 
-  // Check if database seeding is needed
+  // Check if database seeding is needed - simplified version since edge function handles the logic
   useEffect(() => {
-    const checkAndSeed = async () => {
+    const checkActivitiesCount = async () => {
       try {
         setSeedingStatus('checking');
-        const needsSeeding = await checkSeedingNeeded();
+        const { data: activities, error } = await supabase
+          .from('activities')
+          .select('id', { count: 'exact' });
         
-        if (needsSeeding) {
+        if (error) throw error;
+        
+        const currentCount = activities?.length || 0;
+        console.log(`Current activity count: ${currentCount}`);
+        
+        if (currentCount < 20) {
           setSeedingStatus('needed');
-          // Don't auto-seed in production, let user decide
-          if (process.env.NODE_ENV === 'development') {
-            setSeedingStatus('seeding');
-            const result = await seedDiverseActivities();
-            console.log('Seeding result:', result);
-            setSeedingStatus('complete');
-            toast({
-              title: "Database Enhanced!",
-              description: `Added ${result.success} diverse activities to improve variety.`,
-            });
-          }
         } else {
           setSeedingStatus('complete');
         }
       } catch (error) {
-        console.error('Seeding check failed:', error);
+        console.error('Error checking activity count:', error);
         setSeedingStatus('error');
       }
     };
     
-    checkAndSeed();
-  }, [toast]);
+    checkActivitiesCount();
+  }, []);
 
   const mood = moodData?.primaryMood || 'happy';
   const subMoods = moodData?.subMoods || [];
@@ -180,18 +176,38 @@ const ActivityGenerator = () => {
   const handleSeedDatabase = async () => {
     try {
       setSeedingStatus('seeding');
-      const result = await seedDiverseActivities();
+      
+      // Call the edge function to seed activities
+      const { data, error } = await supabase.functions.invoke('seed-activities');
+      
+      if (error) {
+        throw error;
+      }
+      
       setSeedingStatus('complete');
-      toast({
-        title: "Database Enhanced Successfully!",
-        description: `Added ${result.success} diverse activities. Try refreshing to see new options!`,
-      });
-      await refetch(); // Refresh activities after seeding
-    } catch (error) {
+      
+      const result = data || { success: 0, errors: 0 };
+      
+      if (result.success > 0) {
+        toast({
+          title: "Database Enhanced Successfully!",
+          description: `Added ${result.success} diverse activities. Refreshing to show new options!`,
+        });
+        // Refresh activities after seeding
+        await refetch();
+      } else {
+        toast({
+          title: "Database Already Enhanced",
+          description: result.message || "Your database already contains sufficient activities.",
+        });
+      }
+      
+    } catch (error: any) {
       setSeedingStatus('error');
+      console.error('Seeding error:', error);
       toast({
         title: "Seeding failed",
-        description: "There was an error adding new activities. Please try again later.",
+        description: error.message || "There was an error adding new activities. Please try again later.",
         variant: "destructive",
       });
     }
