@@ -73,41 +73,41 @@ const Index = () => {
         <div className="max-w-4xl mx-auto space-y-8 animate-fade-in-up" style={{
         animationDelay: '0.2s'
       }}>
-          <h2 className="text-4xl md:text-6xl font-baloo font-bold text-orange-500 leading-tight">
+          <h2 className="text-4xl md:text-6xl font-fredoka font-bold text-orange-500 leading-tight animate-gentle-bounce">
             Every feeling deserves
             <br />
             <span className="text-orange-600">a little wonder</span>
           </h2>
           
-          <p className="text-lg md:text-xl font-poppins text-gray-700 max-w-2xl mx-auto">
+          <p className="text-lg md:text-xl font-poppins text-gray-700 max-w-2xl mx-auto leading-relaxed">
             Tap how you're feeling — I'll match you with a calming craft, 
             playful project, or energy-boosting activity.
           </p>
 
-          {/* About Section */}
-          <div className="mt-8 p-6 bg-white/70 backdrop-blur-sm rounded-2xl border border-orange-200/30 max-w-3xl mx-auto">
+          {/* Enhanced About Section */}
+          <div className="mt-8 p-6 bg-white/80 backdrop-blur-sm rounded-2xl border border-orange-200/50 max-w-3xl mx-auto shadow-lg">
             <p className="text-base font-poppins text-gray-700 leading-relaxed">
-              <strong className="text-orange-500 font-baloo">WonderWizAI</strong> is a magical web and tablet app that helps children ages 5–10 process emotions through screen-free, creative projects. Kids pick how they feel, then receive personalized prompts — like crafts, expressive builds, or energetic challenges using household materials. Each activity supports emotional regulation and imaginative play, with caregiver support and insight tools built in.
+              <strong className="text-orange-500 font-fredoka text-lg">WonderWizAI</strong> is a magical web and tablet app that helps children ages 5–10 process emotions through screen-free, creative projects. Kids pick how they feel, then receive personalized prompts — like crafts, expressive builds, or energetic challenges using household materials. Each activity supports emotional regulation and imaginative play, with caregiver support and insight tools built in.
             </p>
           </div>
 
-          {/* Primary CTA for Children */}
+          {/* Enhanced Primary CTA for Children */}
           <div className="space-y-4">
-            <Button onClick={handleGetStarted} size="lg" className="bg-red-500 hover:bg-red-600 text-white font-baloo text-xl px-8 py-6 rounded-full shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105">
-              <Sparkles className="w-6 h-6 mr-3" />
+            <Button onClick={handleGetStarted} size="lg" className="bg-gradient-to-r from-red-500 to-coral-warm hover:from-red-600 hover:to-coral-warm/90 text-white font-fredoka text-2xl px-10 py-8 rounded-full shadow-xl hover:shadow-2xl transition-all duration-300 hover:scale-105 animate-pulse-gentle">
+              <Sparkles className="w-7 h-7 mr-3 animate-sparkle" />
               Get Started - No Account Needed!
             </Button>
             
-            <p className="text-sm font-poppins text-gray-600 max-w-md mx-auto">
+            <p className="text-sm font-poppins text-gray-600 max-w-md mx-auto leading-relaxed">
               Perfect for kids ages 5-10. No sign-up required to start feeling better right away! ✨
             </p>
           </div>
 
           {/* Enhanced Value Proposition for Authenticated Users */}
-          {user && <Card className="bg-gradient-to-r from-orange-100/60 to-yellow-100/60 border-orange-300/30 p-6 max-w-2xl mx-auto mt-8">
+          {user && <Card className="bg-gradient-to-r from-orange-100/80 to-yellow-100/80 border-orange-300/50 p-6 max-w-2xl mx-auto mt-8 shadow-lg backdrop-blur-sm">
               <div className="text-center space-y-4">
-                <h3 className="font-baloo font-semibold text-xl text-gray-800 flex items-center justify-center gap-2">
-                  <Crown className="w-5 h-5 text-orange-500" />
+                <h3 className="font-fredoka text-2xl text-gray-800 flex items-center justify-center gap-2">
+                  <Crown className="w-6 h-6 text-orange-500 animate-sparkle" />
                   Welcome back to WonderWiz!
                 </h3>
                 
@@ -153,33 +153,33 @@ const Index = () => {
               </div>
             </Card>}
 
-          {/* Caregiver Section - Enhanced for Non-Users */}
-          <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-lg p-6 max-w-2xl mx-auto mt-8">
+          {/* Enhanced Caregiver Section */}
+          <Card className="bg-white/90 backdrop-blur-sm border-0 shadow-xl p-6 max-w-2xl mx-auto mt-8 rounded-2xl">
             <div className="flex items-center justify-between">
               <div className="text-left">
-                <h3 className="font-baloo font-semibold text-lg mb-2 flex items-center">
+                <h3 className="font-fredoka text-xl mb-2 flex items-center text-gray-800">
                   <Shield className="w-5 h-5 mr-2 text-red-500" />
                   For Parents & Educators
                 </h3>
-                <p className="font-poppins text-sm text-gray-600 mb-4">
+                <p className="font-poppins text-sm text-gray-600 mb-4 leading-relaxed">
                   {user ? "Track mood patterns, save favorites, and get insights with your account" : "Sign up for free and get a 14-day Wonder Plan trial with unlimited prompts!"}
                 </p>
                 <div className="flex flex-wrap gap-2 text-xs">
-                  <span className="px-2 py-1 bg-red-500/20 text-red-600 rounded-full">COPPA Compliant</span>
-                  <span className="px-2 py-1 bg-yellow-400/20 text-yellow-600 rounded-full">Child Privacy First</span>
-                  <span className="px-2 py-1 bg-orange-100 text-orange-600 rounded-full">14-Day Free Trial</span>
+                  <span className="px-3 py-1 bg-red-500/20 text-red-600 rounded-full font-poppins font-medium">COPPA Compliant</span>
+                  <span className="px-3 py-1 bg-yellow-400/20 text-yellow-600 rounded-full font-poppins font-medium">Child Privacy First</span>
+                  <span className="px-3 py-1 bg-orange-100 text-orange-600 rounded-full font-poppins font-medium">14-Day Free Trial</span>
                 </div>
               </div>
               <div className="ml-4">
-                {user ? <Button onClick={handleDashboard} className="bg-red-500 hover:bg-red-600 text-white font-baloo">
+                {user ? <Button onClick={handleDashboard} className="bg-gradient-to-r from-red-500 to-coral-warm hover:from-red-600 hover:to-coral-warm/90 text-white font-fredoka rounded-full px-6 py-3 shadow-lg">
                     <Users className="w-4 h-4 mr-2" />
                     My Dashboard
                   </Button> : <div className="space-y-2">
-                    <Button onClick={handleStartTrial} className="bg-red-500 hover:bg-red-600 text-white font-baloo">
+                    <Button onClick={handleStartTrial} className="bg-gradient-to-r from-red-500 to-coral-warm hover:from-red-600 hover:to-coral-warm/90 text-white font-fredoka rounded-full px-6 py-3 shadow-lg">
                       <Crown className="w-4 h-4 mr-2" />
                       Start Free Trial
                     </Button>
-                    <Button onClick={handleCaregiverLogin} variant="outline" className="bg-white font-baloo text-sm">
+                    <Button onClick={handleCaregiverLogin} variant="outline" className="bg-white font-fredoka text-sm border-gray-300 rounded-full px-4 py-2">
                       <LogIn className="w-4 h-4 mr-2" />
                       Sign In
                     </Button>
@@ -189,54 +189,54 @@ const Index = () => {
           </Card>
         </div>
 
-        {/* Feature Cards */}
+        {/* Enhanced Feature Cards */}
         <div className="grid md:grid-cols-3 gap-6 mt-16 max-w-6xl mx-auto animate-fade-in-up" style={{
         animationDelay: '0.4s'
       }}>
-          <Card className="p-6 bg-white/80 backdrop-blur-sm border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-2">
-            <div className="w-12 h-12 bg-orange-100 rounded-full flex items-center justify-center mb-4 mx-auto">
-              <Heart className="w-6 h-6 text-orange-500" />
+          <Card className="p-8 bg-white/90 backdrop-blur-sm border-0 shadow-xl hover:shadow-2xl transition-all duration-300 hover:-translate-y-3 rounded-2xl">
+            <div className="w-16 h-16 bg-gradient-to-br from-orange-100 to-coral-warm/30 rounded-full flex items-center justify-center mb-6 mx-auto shadow-lg">
+              <Heart className="w-8 h-8 text-orange-500 animate-gentle-bounce" />
             </div>
-            <h3 className="font-baloo font-semibold text-lg mb-2">Feel Better</h3>
-            <p className="font-poppins text-sm text-gray-600">
+            <h3 className="font-fredoka text-xl mb-3 text-gray-800">Feel Better</h3>
+            <p className="font-poppins text-sm text-gray-600 leading-relaxed">
               Activities designed to help you process emotions in healthy, creative ways
             </p>
           </Card>
           
-          <Card className="p-6 bg-white/80 backdrop-blur-sm border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-2">
-            <div className="w-12 h-12 bg-yellow-100 rounded-full flex items-center justify-center mb-4 mx-auto">
-              <Sparkles className="w-6 h-6 text-yellow-500" />
+          <Card className="p-8 bg-white/90 backdrop-blur-sm border-0 shadow-xl hover:shadow-2xl transition-all duration-300 hover:-translate-y-3 rounded-2xl">
+            <div className="w-16 h-16 bg-gradient-to-br from-yellow-100 to-sunshine-yellow/30 rounded-full flex items-center justify-center mb-6 mx-auto shadow-lg">
+              <Sparkles className="w-8 h-8 text-yellow-500 animate-sparkle" />
             </div>
-            <h3 className="font-baloo font-semibold text-lg mb-2">Get Creative</h3>
-            <p className="font-poppins text-sm text-gray-600">
+            <h3 className="font-fredoka text-xl mb-3 text-gray-800">Get Creative</h3>
+            <p className="font-poppins text-sm text-gray-600 leading-relaxed">
               Build, craft, and imagine with simple materials you already have at home
             </p>
           </Card>
           
-          <Card className="p-6 bg-white/80 backdrop-blur-sm border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-2">
-            <div className="w-12 h-12 bg-red-500/20 rounded-full flex items-center justify-center mb-4 mx-auto">
-              <Users className="w-6 h-6 text-red-500" />
+          <Card className="p-8 bg-white/90 backdrop-blur-sm border-0 shadow-xl hover:shadow-2xl transition-all duration-300 hover:-translate-y-3 rounded-2xl">
+            <div className="w-16 h-16 bg-gradient-to-br from-red-100 to-red-500/20 rounded-full flex items-center justify-center mb-6 mx-auto shadow-lg">
+              <Users className="w-8 h-8 text-red-500 animate-pulse-gentle" />
             </div>
-            <h3 className="font-baloo font-semibold text-lg mb-2">Stay Connected</h3>
-            <p className="font-poppins text-sm text-gray-600">
+            <h3 className="font-fredoka text-xl mb-3 text-gray-800">Stay Connected</h3>
+            <p className="font-poppins text-sm text-gray-600 leading-relaxed">
               Perfect for families, classrooms, and therapy settings with adult guidance
             </p>
           </Card>
         </div>
 
-        {/* Trust Indicators */}
+        {/* Enhanced Trust Indicators */}
         <div className="mt-16 max-w-4xl mx-auto">
           <div className="flex justify-center items-center gap-8 flex-wrap text-gray-500 text-sm font-poppins">
-            <div className="flex items-center gap-2">
-              <Shield className="w-4 h-4" />
+            <div className="flex items-center gap-2 bg-white/50 backdrop-blur-sm rounded-full px-4 py-2 shadow-sm">
+              <Shield className="w-4 h-4 text-green-500" />
               <span>Child Safety First</span>
             </div>
-            <div className="flex items-center gap-2">
-              <Star className="w-4 h-4" />
+            <div className="flex items-center gap-2 bg-white/50 backdrop-blur-sm rounded-full px-4 py-2 shadow-sm">
+              <Star className="w-4 h-4 text-yellow-500" />
               <span>Screen-Free Activities</span>
             </div>
-            <div className="flex items-center gap-2">
-              <BookOpen className="w-4 h-4" />
+            <div className="flex items-center gap-2 bg-white/50 backdrop-blur-sm rounded-full px-4 py-2 shadow-sm">
+              <BookOpen className="w-4 h-4 text-blue-500" />
               <span>Educator Approved</span>
             </div>
           </div>

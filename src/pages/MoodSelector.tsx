@@ -69,43 +69,43 @@ const MoodSelector = () => {
     { 
       id: "sad", 
       label: "Sad", 
-      icon: <span className="text-4xl">😢</span>, 
-      color: "bg-blue-200 hover:bg-blue-300",
+      icon: <span className="text-5xl">😢</span>, 
+      color: "bg-gradient-to-br from-blue-200 to-blue-300 hover:from-blue-300 hover:to-blue-400 border-blue-300",
       description: "Feeling down or upset"
     },
     { 
       id: "anxious", 
       label: "Worried", 
-      icon: <span className="text-4xl">😟</span>, 
-      color: "bg-purple-200 hover:bg-purple-300",
+      icon: <span className="text-5xl">😟</span>, 
+      color: "bg-gradient-to-br from-purple-200 to-purple-300 hover:from-purple-300 hover:to-purple-400 border-purple-300",
       description: "Feeling nervous or scared"
     },
     { 
       id: "excited", 
       label: "Excited", 
-      icon: <span className="text-4xl">🤩</span>, 
-      color: "bg-yellow-200 hover:bg-yellow-300",
+      icon: <span className="text-5xl">🤩</span>, 
+      color: "bg-gradient-to-br from-yellow-200 to-yellow-300 hover:from-yellow-300 hover:to-yellow-400 border-yellow-300",
       description: "Feeling energetic and happy"
     },
     { 
       id: "bored", 
       label: "Bored", 
-      icon: <span className="text-4xl">😑</span>, 
-      color: "bg-gray-200 hover:bg-gray-300",
+      icon: <span className="text-5xl">😑</span>, 
+      color: "bg-gradient-to-br from-gray-200 to-gray-300 hover:from-gray-300 hover:to-gray-400 border-gray-300",
       description: "Nothing seems fun right now"
     },
     { 
       id: "happy", 
       label: "Happy", 
-      icon: <span className="text-4xl">😊</span>, 
-      color: "bg-green-200 hover:bg-green-300",
+      icon: <span className="text-5xl">😊</span>, 
+      color: "bg-gradient-to-br from-green-200 to-green-300 hover:from-green-300 hover:to-green-400 border-green-300",
       description: "Feeling good and cheerful"
     },
     { 
       id: "frustrated", 
       label: "Frustrated", 
-      icon: <span className="text-4xl">😤</span>, 
-      color: "bg-red-200 hover:bg-red-300",
+      icon: <span className="text-5xl">😤</span>, 
+      color: "bg-gradient-to-br from-red-200 to-red-300 hover:from-red-300 hover:to-red-400 border-red-300",
       description: "Feeling angry or annoyed"
     }
   ];
@@ -188,25 +188,25 @@ const MoodSelector = () => {
         <Button 
           variant="ghost" 
           onClick={handleBack}
-          className="font-poppins hover:bg-white/50"
+          className="font-poppins hover:bg-white/50 rounded-full px-6 py-3"
         >
           <ArrowLeft className="w-4 h-4 mr-2" />
           Back
         </Button>
         <div className="flex items-center gap-3">
           {preSelectedProfile && (
-            <div className="flex items-center gap-2 bg-white/50 rounded-full px-3 py-1">
-              <Avatar className="w-6 h-6">
-                <AvatarFallback className="text-sm bg-sky-blue/20">
+            <div className="flex items-center gap-2 bg-white/70 backdrop-blur-sm rounded-full px-4 py-2 shadow-lg">
+              <Avatar className="w-7 h-7">
+                <AvatarFallback className="text-base bg-sky-blue/20 font-fredoka">
                   {getAvatarIcon(preSelectedProfile.avatar)}
                 </AvatarFallback>
               </Avatar>
-              <span className="text-sm font-baloo font-semibold text-gray-700">
+              <span className="text-sm font-fredoka font-semibold text-gray-700">
                 {preSelectedProfile.name}
               </span>
             </div>
           )}
-          <h1 className="text-xl font-baloo font-bold text-gray-800">Tell me how you feel</h1>
+          <h1 className="text-xl font-fredoka font-bold text-gray-800">Tell me how you feel</h1>
         </div>
         <div className="w-16" /> {/* Spacer */}
       </header>
@@ -215,7 +215,7 @@ const MoodSelector = () => {
         {step === 0 ? (
           <div className="max-w-2xl mx-auto">
             <div className="text-center mb-12">
-              <h2 className="text-3xl md:text-4xl font-baloo font-bold text-gray-800 mb-4">
+              <h2 className="text-3xl md:text-4xl font-fredoka font-bold text-gray-800 mb-4">
                 Who's feeling these emotions today?
               </h2>
               <p className="text-lg font-poppins text-gray-600">
@@ -295,17 +295,17 @@ const MoodSelector = () => {
             <div className="text-center mb-12">
               {preSelectedProfile ? (
                 <div>
-                  <div className="flex justify-center items-center gap-4 mb-4">
-                    <Avatar className="w-16 h-16">
-                      <AvatarFallback className="text-2xl bg-sky-blue/20">
+                  <div className="flex justify-center items-center gap-4 mb-6">
+                    <Avatar className="w-20 h-20 shadow-lg">
+                      <AvatarFallback className="text-3xl bg-sky-blue/20 font-fredoka">
                         {getAvatarIcon(preSelectedProfile.avatar)}
                       </AvatarFallback>
                     </Avatar>
                     <div>
-                      <h2 className="text-3xl md:text-4xl font-baloo font-bold text-gray-800">
+                      <h2 className="text-3xl md:text-4xl font-fredoka font-bold text-gray-800">
                         How is {preSelectedProfile.name} feeling today?
                       </h2>
-                      <p className="text-lg font-poppins text-gray-600">
+                      <p className="text-lg font-poppins text-gray-600 mt-2">
                         Pick the one that feels most like you right now
                       </p>
                     </div>
@@ -313,10 +313,10 @@ const MoodSelector = () => {
                 </div>
               ) : (
                 <div>
-                  <h2 className="text-3xl md:text-4xl font-baloo font-bold text-gray-800 mb-4">
+                  <h2 className="text-3xl md:text-5xl font-fredoka font-bold text-gray-800 mb-4 animate-gentle-bounce">
                     What's your main feeling right now?
                   </h2>
-                  <p className="text-lg font-poppins text-gray-600">
+                  <p className="text-lg font-poppins text-gray-600 leading-relaxed">
                     Pick the one that feels most like you today
                   </p>
                   {!user && (
@@ -328,21 +328,21 @@ const MoodSelector = () => {
               )}
             </div>
 
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
               {primaryMoods.map((mood) => (
                 <Card 
                   key={mood.id}
-                  className={`p-8 cursor-pointer border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-2 ${mood.color}`}
+                  className={`p-8 cursor-pointer border-2 shadow-xl hover:shadow-2xl transition-all duration-300 hover:-translate-y-4 hover:scale-105 ${mood.color} rounded-2xl`}
                   onClick={() => handlePrimaryMoodSelect(mood.id)}
                 >
                   <div className="text-center space-y-4">
-                    <div className="mx-auto w-16 h-16 flex items-center justify-center text-gray-700">
+                    <div className="mx-auto w-20 h-20 flex items-center justify-center text-gray-700 animate-gentle-bounce">
                       {mood.icon}
                     </div>
-                    <h3 className="font-baloo font-semibold text-xl text-gray-800">
+                    <h3 className="font-fredoka text-2xl text-gray-800 font-bold">
                       {mood.label}
                     </h3>
-                    <p className="font-poppins text-sm text-gray-600">
+                    <p className="font-poppins text-sm text-gray-600 leading-relaxed">
                       {mood.description}
                     </p>
                   </div>
@@ -353,14 +353,14 @@ const MoodSelector = () => {
         ) : (
           <div className="max-w-3xl mx-auto">
             <div className="text-center mb-12">
-              <h2 className="text-3xl md:text-4xl font-baloo font-bold text-gray-800 mb-4">
+              <h2 className="text-3xl md:text-4xl font-fredoka font-bold text-gray-800 mb-4">
                 {preSelectedProfile ? (
                   <>Tell me more about {preSelectedProfile.name} feeling {selectedPrimaryMood}</>
                 ) : (
                   <>Tell me more about feeling {selectedPrimaryMood}</>
                 )}
               </h2>
-              <p className="text-lg font-poppins text-gray-600">
+              <p className="text-lg font-poppins text-gray-600 leading-relaxed">
                 Pick the one that best describes how you feel, or skip if none feel right.
               </p>
             </div>
@@ -369,14 +369,14 @@ const MoodSelector = () => {
               {subMoodsMap[selectedPrimaryMood]?.map((subMood) => (
                 <Card 
                   key={subMood}
-                  className={`p-6 cursor-pointer border-2 transition-all duration-300 hover:shadow-lg ${
+                  className={`p-6 cursor-pointer border-2 transition-all duration-300 hover:shadow-lg hover:-translate-y-1 rounded-xl ${
                     selectedSubMood === subMood 
-                      ? 'border-sky-blue bg-sky-blue/10' 
+                      ? 'border-sky-blue bg-gradient-to-r from-sky-blue/10 to-lavender-soft/10 shadow-lg' 
                       : 'border-gray-200 bg-white/80 hover:border-gray-300'
                   }`}
                   onClick={() => handleSubMoodSelect(subMood)}
                 >
-                  <p className="font-poppins text-center text-gray-700">
+                  <p className="font-poppins text-center text-gray-700 text-lg">
                     {subMood}
                   </p>
                 </Card>
@@ -387,10 +387,10 @@ const MoodSelector = () => {
               <Button 
                 onClick={handleNext}
                 size="lg"
-                className="bg-sky-blue hover:bg-sky-blue/90 text-white font-baloo text-xl px-8 py-4 rounded-full shadow-lg hover:shadow-xl transition-all duration-300"
+                className="bg-gradient-to-r from-sky-blue to-lavender-soft hover:from-sky-blue/90 hover:to-lavender-soft/90 text-white font-fredoka text-2xl px-10 py-6 rounded-full shadow-xl hover:shadow-2xl transition-all duration-300 hover:scale-105"
               >
                 Get My Activity!
-                <ArrowRight className="w-5 h-5 ml-2" />
+                <ArrowRight className="w-6 h-6 ml-3" />
               </Button>
             </div>
           </div>
