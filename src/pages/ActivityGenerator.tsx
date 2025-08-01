@@ -20,9 +20,9 @@ export default function ActivityGenerator() {
   const navigate = useNavigate();
   const { toast } = useToast();
   
-  const mood = searchParams.get('mood') || '';
-  const subMoodsParam = searchParams.get('subMoods') || '';
-  const subMoods = subMoodsParam ? subMoodsParam.split(',') : [];
+  // Get mood data from localStorage (set by MoodSelector)
+  const moodData = JSON.parse(localStorage.getItem('moodData') || '{}');
+  const { primaryMood: mood, subMoods = [] } = moodData;
   
   const { localProfile } = useLocalChildProfile();
   const { createMoodLog } = useMoodLogs();
@@ -105,7 +105,7 @@ export default function ActivityGenerator() {
 
   useEffect(() => {
     if (!mood) {
-      navigate('/mood');
+      navigate('/mood-selector');
       return;
     }
 
@@ -145,7 +145,7 @@ export default function ActivityGenerator() {
           <p className="text-gray-600 mb-6">
             We couldn't find activities for your mood right now. Let's try something else!
           </p>
-          <Button onClick={() => navigate('/mood')} className="w-full">
+          <Button onClick={() => navigate('/mood-selector')} className="w-full">
             <ArrowLeft className="w-4 h-4 mr-2" />
             Choose Different Mood
           </Button>
@@ -219,7 +219,7 @@ export default function ActivityGenerator() {
         {/* Enhanced Header */}
         <div className="flex items-center justify-between mb-6">
           <Button
-            onClick={() => navigate('/mood')}
+            onClick={() => navigate('/mood-selector')}
             variant="outline"
             className="border-purple-300 hover:bg-purple-50"
           >
