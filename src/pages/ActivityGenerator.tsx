@@ -156,7 +156,7 @@ export default function ActivityGenerator() {
 
   const isFavorited = favorites.some(fav => fav.activity_id === selectedActivity.id);
 
-  const handleFavoriteToggle = async () => {
+  const handleFavorite = async () => {
     if (!localProfile) return;
 
     try {
@@ -182,7 +182,7 @@ export default function ActivityGenerator() {
     }
   };
 
-  const handleMarkComplete = async () => {
+  const handleComplete = async () => {
     if (!localProfile) return;
     
     try {
@@ -207,6 +207,10 @@ export default function ActivityGenerator() {
         variant: "destructive",
       });
     }
+  };
+
+  const handleShuffle = () => {
+    handleTryAnother();
   };
 
   return (
@@ -260,10 +264,13 @@ export default function ActivityGenerator() {
           <div className="lg:col-span-2">
             <ComprehensiveActivityCard
               activity={selectedActivity}
-              onFavoriteToggle={handleFavoriteToggle}
-              onMarkComplete={handleMarkComplete}
-              isFavorited={isFavorited}
-              isGeneratingNew={isGeneratingNew}
+              onFavorite={handleFavorite}
+              onShuffle={handleShuffle}
+              onComplete={handleComplete}
+              isFavorite={isFavorited}
+              isCompleted={false}
+              canShuffle={canGenerateNew && !isGeneratingNew}
+              childProfileId={localProfile?.id}
             />
           </div>
 
