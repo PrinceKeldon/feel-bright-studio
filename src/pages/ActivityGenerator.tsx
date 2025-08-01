@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -12,7 +13,7 @@ import { useActivityHistory } from '@/hooks/useActivityHistory';
 import { useFavorites } from '@/hooks/useFavorites';
 import { useToast } from '@/components/ui/use-toast';
 import { ActivityVarietyControls } from '@/components/ActivityVarietyControls';
-import { ComprehensiveActivityCard } from '@/components/ComprehensiveActivityCard';
+import ComprehensiveActivityCard from '@/components/ComprehensiveActivityCard';
 
 export default function ActivityGenerator() {
   const [searchParams] = useSearchParams();
@@ -23,9 +24,9 @@ export default function ActivityGenerator() {
   const subMoodsParam = searchParams.get('subMoods') || '';
   const subMoods = subMoodsParam ? subMoodsParam.split(',') : [];
   
-  const { currentProfile } = useLocalChildProfile();
-  const { logMood } = useMoodLogs();
-  const { addToHistory } = useActivityHistory();
+  const { localProfile } = useLocalChildProfile();
+  const { createMoodLog } = useMoodLogs();
+  const { createHistoryEntry } = useActivityHistory();
   const { addToFavorites, removeFromFavorites, favorites } = useFavorites();
   
   // Enhanced state for dynamic features
@@ -35,7 +36,7 @@ export default function ActivityGenerator() {
   
   const { data: activities, isLoading: activitiesLoading, error: activitiesError } = useActivitiesByMood(
     mood, 
-    currentProfile?.age
+    localProfile?.age
   );
 
   const {
@@ -50,7 +51,7 @@ export default function ActivityGenerator() {
   } = useIntelligentActivitySelection(activities, {
     mood,
     subMoods,
-    childAge: currentProfile?.age,
+    childAge: localProfile?.age,
     forceDifferent,
     weatherCondition
   });
@@ -108,16 +109,16 @@ export default function ActivityGenerator() {
       return;
     }
 
-    if (mood && currentProfile && activities.length > 0) {
-      logMood({
+    if (mood && localProfile && activities.length > 0) {
+      createMoodLog({
         mood,
         sub_mood: subMoods.join(', '),
-        child_profile_id: currentProfile.id,
+        child_profile_id: localProfile.id,
         intensity: 5,
         notes: `Generated activity suggestions for ${mood} mood`
       });
     }
-  }, [mood, currentProfile, activities.length, logMood, navigate, subMoods]);
+  }, [mood, localProfile, activities.length, createMoodLog, navigate, subMoods]);
 
   if (!mood) {
     return null;
@@ -156,17 +157,17 @@ export default function ActivityGenerator() {
   const isFavorited = favorites.some(fav => fav.activity_id === selectedActivity.id);
 
   const handleFavoriteToggle = async () => {
-    if (!currentProfile) return;
+    if (!localProfile) return;
 
     try {
       if (isFavorited) {
-        await removeFromFavorites(selectedActivity.id, currentProfile.id);
+        await removeFromFavorites(localProfile.id, selectedActivity.id);
         toast({
           title: "Removed from favorites",
           description: "Activity removed from your favorites",
         });
       } else {
-        await addToFavorites(selectedActivity.id, currentProfile.id);
+        await addToFavorites(localProfile.id, selectedActivity.id);
         toast({
           title: "Added to favorites! ⭐",
           description: "Activity saved to your favorites",
@@ -182,13 +183,13 @@ export default function ActivityGenerator() {
   };
 
   const handleMarkComplete = async () => {
-    if (!currentProfile) return;
+    if (!localProfile) return;
     
     try {
-      await addToHistory({
+      await createHistoryEntry({
         activity_id: selectedActivity.id,
         activity_title: selectedActivity.title,
-        child_profile_id: currentProfile.id,
+        child_profile_id: localProfile.id,
         mood_context: `${mood}${subMoods.length ? ` (${subMoods.join(', ')})` : ''}`,
         completed: true,
         duration_minutes: parseInt(selectedActivity.estimatedTime) || 20,
