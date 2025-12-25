@@ -11,7 +11,6 @@ import SignupPrompt from "@/components/SignupPrompt";
 import { useAuth } from "@/hooks/useAuth";
 import { useSubscription } from "@/hooks/useSubscription";
 import { useAnonymousUsage } from "@/hooks/useAnonymousUsage";
-
 const Index = () => {
   const navigate = useNavigate();
   const {
@@ -38,27 +37,21 @@ const Index = () => {
       return () => clearTimeout(timer);
     }
   }, [user, shouldShowSignupPrompt]);
-  
   const handleGetStarted = () => {
     navigate("/mood-selector");
   };
-  
   const handleCaregiverLogin = () => {
     navigate("/auth");
   };
-  
   const handleDashboard = () => {
     navigate("/dashboard");
   };
-  
   const handleStartTrial = () => {
     navigate("/auth");
   };
-  
   const trialActive = isTrialActive();
   const trialDaysLeft = getTrialDaysRemaining();
   const remainingPrompts = getRemainingPrompts();
-  
   return <div className="min-h-screen bg-gradient-to-br from-baby-blue via-orange-100 to-yellow-100 relative overflow-hidden">
       <FloatingElements />
       
@@ -94,7 +87,7 @@ const Index = () => {
           {/* Enhanced Primary CTA for Children */}
           <div className="space-y-4">
             <Button onClick={handleGetStarted} size="lg" className="bg-gradient-to-r from-red-500 to-coral-warm hover:from-red-600 hover:to-coral-warm/90 text-white font-fredoka text-2xl px-10 py-8 rounded-full shadow-xl hover:shadow-2xl transition-all duration-300 hover:scale-105 animate-pulse-gentle">
-              <Sparkles className="w-7 h-7 mr-3 animate-sparkle" />
+              
               Get Started - No Account Needed!
             </Button>
             
