@@ -1,4 +1,7 @@
+
+import { Sparkles, Star, Heart, Zap } from "lucide-react";
 import { useState, useEffect } from "react";
+
 const MascotWizard = () => {
   // Define face emojis reflecting all mood categories
   const moodEmojis = [
@@ -14,14 +17,18 @@ const MascotWizard = () => {
   "😑", "😐", "🙄",
   // Frustrated
   "😤", "😠", "😡"];
+  
   const [currentEmojiIndex, setCurrentEmojiIndex] = useState(0);
+  
   useEffect(() => {
     const interval = setInterval(() => {
       setCurrentEmojiIndex(prevIndex => (prevIndex + 1) % moodEmojis.length);
     }, 2000);
     return () => clearInterval(interval);
   }, [moodEmojis.length]);
-  return <div className="relative mb-8 rounded-sm">
+
+  return (
+    <div className="relative mb-8 rounded-sm">
       {/* Magical background with gradient */}
       <div className="relative w-32 h-32 mx-auto">
         {/* Magical glow background */}
@@ -37,34 +44,34 @@ const MascotWizard = () => {
         </div>
         
         {/* Floating magical elements around mascot */}
-        
-        
-        
-        
+        <Star className="absolute -top-2 -left-2 w-5 h-5 text-sunshine-yellow animate-sparkle" />
+        <Sparkles className="absolute -top-1 -right-3 w-4 h-4 text-coral-warm animate-float" style={{animationDelay: '1s'}} />
+        <Heart className="absolute -bottom-1 -left-3 w-4 h-4 text-sage-green animate-float" style={{animationDelay: '2s'}} />
+        <Zap className="absolute -bottom-2 -right-2 w-5 h-5 text-sky-blue animate-sparkle" style={{animationDelay: '0.5s'}} />
         
         {/* Additional floating stars */}
-        <div className="absolute top-4 left-8 w-2 h-2 bg-sunshine-yellow rounded-full animate-float" style={{
-        animationDelay: '3s'
-      }}></div>
-        <div className="absolute top-8 right-6 w-1.5 h-1.5 bg-coral-warm rounded-full animate-float" style={{
-        animationDelay: '1.5s'
-      }}></div>
-        <div className="absolute bottom-6 left-10 w-2 h-2 bg-mint-soft rounded-full animate-float" style={{
-        animationDelay: '2.5s'
-      }}></div>
-        <div className="absolute bottom-4 right-8 w-1.5 h-1.5 bg-lavender-soft rounded-full animate-float" style={{
-        animationDelay: '0.8s'
-      }}></div>
+        <div className="absolute top-4 left-8 w-2 h-2 bg-sunshine-yellow rounded-full animate-float" style={{animationDelay: '3s'}}></div>
+        <div className="absolute top-8 right-6 w-1.5 h-1.5 bg-coral-warm rounded-full animate-float" style={{animationDelay: '1.5s'}}></div>
+        <div className="absolute bottom-6 left-10 w-2 h-2 bg-mint-soft rounded-full animate-float" style={{animationDelay: '2.5s'}}></div>
+        <div className="absolute bottom-4 right-8 w-1.5 h-1.5 bg-lavender-soft rounded-full animate-float" style={{animationDelay: '0.8s'}}></div>
       </div>
       
       {/* Magical sparkle trail */}
       <div className="absolute -inset-4 pointer-events-none">
-        {[...Array(6)].map((_, i) => <div key={i} className="absolute w-1 h-1 bg-sunshine-yellow rounded-full animate-sparkle opacity-60" style={{
-        top: `${20 + i * 10}%`,
-        left: `${10 + i * 15}%`,
-        animationDelay: `${i * 0.3}s`
-      }}></div>)}
+        {[...Array(6)].map((_, i) => (
+          <div
+            key={i}
+            className="absolute w-1 h-1 bg-sunshine-yellow rounded-full animate-sparkle opacity-60"
+            style={{
+              top: `${20 + (i * 10)}%`,
+              left: `${10 + (i * 15)}%`,
+              animationDelay: `${i * 0.3}s`
+            }}
+          ></div>
+        ))}
       </div>
-    </div>;
+    </div>
+  );
 };
+
 export default MascotWizard;
