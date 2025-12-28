@@ -1,3 +1,4 @@
+
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -14,7 +15,6 @@ import Auth from "./pages/Auth";
 import Resources from "./pages/Resources";
 import Pricing from "./pages/Pricing";
 import NotFound from "./pages/NotFound";
-import EmotionActivityBrowser from "./components/EmotionActivityBrowser";
 
 const queryClient = new QueryClient();
 
@@ -29,7 +29,6 @@ const App = () => (
             <Route path="/" element={<Index />} />
             <Route path="/mood-selector" element={<MoodSelector />} />
             <Route path="/activity" element={<ActivityGenerator />} />
-            <Route path="/emotions" element={<EmotionActivityBrowser />} />
             <Route path="/history" element={<History />} />
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/child/:childId/analytics" element={<ChildAnalytics />} />
