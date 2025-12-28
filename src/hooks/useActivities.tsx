@@ -243,30 +243,51 @@ export const useActivitiesByMood = (mood: string, childAge?: number) => {
     setIsLoading(true);
     setError(null);
     try {
-      console.log(`Fetching activities for emotion: ${mood}, age: ${childAge}`);
+      console.log(`Fetching activities for emotion category: ${mood}, age: ${childAge}`);
       
-      // Step 1: Get the emotion ID for this mood name
-      const { data: emotionData, error: emotionError } = await (supabase as any)
+      // Step 1: Get all emotion IDs for this mood category (primary moods are categories)
+      let emotionsData: { id: string; name: string; category: string }[] = [];
+      
+      const { data: categoryData, error: categoryError } = await (supabase as any)
         .from('emotions')
-        .select('id')
-        .eq('name', mood.toLowerCase())
-        .single();
+        .select('id, name, category')
+        .eq('category', mood.toLowerCase());
 
-      if (emotionError || !emotionData) {
-        console.warn(`No emotion found with name: ${mood}`);
+      if (categoryError) {
+        console.error('Error fetching emotions by category:', categoryError);
+      } else if (categoryData?.length) {
+        emotionsData = categoryData;
+      }
+
+      // Fallback: try fetching by name if category search failed or returned nothing
+      if (emotionsData.length === 0) {
+        const { data: nameData, error: nameError } = await (supabase as any)
+          .from('emotions')
+          .select('id, name, category')
+          .ilike('name', `%${mood}%`);
+        
+        if (nameError) {
+          console.error('Error fetching emotions by name:', nameError);
+        } else if (nameData?.length) {
+          emotionsData = nameData;
+        }
+      }
+
+      if (emotionsData.length === 0) {
+        console.warn(`No emotions found for mood: ${mood}`);
         setData([]);
         setIsLoading(false);
         return;
       }
 
-      const emotionId = emotionData.id;
-      console.log(`Found emotion ID: ${emotionId} for mood: ${mood}`);
+      const emotionIds = emotionsData.map((e) => e.id);
+      console.log(`Found ${emotionIds.length} emotions for mood category: ${mood}`, emotionsData);
 
-      // Step 2: Get activity IDs linked to this emotion
+      // Step 2: Get activity IDs linked to any of these emotions
       const { data: activityEmotions, error: junctionError } = await (supabase as any)
         .from('activity_emotions')
         .select('activity_id')
-        .eq('emotion_id', emotionId);
+        .in('emotion_id', emotionIds);
 
       if (junctionError) {
         console.error('Error fetching activity_emotions:', junctionError);
