@@ -5,11 +5,8 @@ export interface Emotion {
   id: string;
   name: string;
   category: string;
-  color: string;
-  icon: string | null;
-  description: string | null;
-  intensity_level: number;
-  parent_emotion_id: string | null;
+  emoji: string | null;
+  color_hex: string | null;
   created_at: string;
 }
 
