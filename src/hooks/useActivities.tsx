@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/components/ui/use-toast';
-
+import { getFallbackActivities } from '@/data/fallbackActivities';
 export interface MaterialAlternative {
   original: string;
   alternatives: string[];
@@ -274,8 +274,10 @@ export const useActivitiesByMood = (mood: string, childAge?: number) => {
       }
 
       if (emotionsData.length === 0) {
-        console.warn(`No emotions found for mood: ${mood}`);
-        setData([]);
+        console.warn(`No emotions found for mood: ${mood}, using fallback activities`);
+        const fallbackData = getFallbackActivities(mood);
+        console.log(`Loaded ${fallbackData.length} fallback activities for ${mood}`);
+        setData(fallbackData);
         setIsLoading(false);
         return;
       }
@@ -295,8 +297,10 @@ export const useActivitiesByMood = (mood: string, childAge?: number) => {
       }
 
       if (!activityEmotions || activityEmotions.length === 0) {
-        console.warn(`No activities linked to emotion: ${mood}`);
-        setData([]);
+        console.warn(`No activities linked to emotion: ${mood}, using fallback activities`);
+        const fallbackData = getFallbackActivities(mood);
+        console.log(`Loaded ${fallbackData.length} fallback activities for ${mood}`);
+        setData(fallbackData);
         setIsLoading(false);
         return;
       }
@@ -328,18 +332,18 @@ export const useActivitiesByMood = (mood: string, childAge?: number) => {
         });
         setData(transformedActivities);
       } else {
-        console.warn(`No active activities found for mood: ${mood}`);
-        setData([]);
+        console.warn(`No active activities found for mood: ${mood}, using fallback activities`);
+        const fallbackData = getFallbackActivities(mood);
+        console.log(`Loaded ${fallbackData.length} fallback activities for ${mood}`);
+        setData(fallbackData);
       }
     } catch (error: any) {
       console.error('Error in useActivitiesByMood:', error);
-      setError(error.message || `Failed to load activities for ${mood} mood`);
-      toast({
-        title: "Error loading activities",
-        description: `Failed to load activities for ${mood} mood`,
-        variant: "destructive",
-      });
-      setData([]);
+      // Use fallback activities on any error
+      const fallbackData = getFallbackActivities(mood);
+      console.log(`Database error, loaded ${fallbackData.length} fallback activities for ${mood}`);
+      setData(fallbackData);
+      setError(null); // Clear error since we have fallback data
     } finally {
       setIsLoading(false);
     }
