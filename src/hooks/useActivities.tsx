@@ -226,7 +226,7 @@ export const useActivities = () => {
   };
 };
 
-// Custom hook specifically for mood-based activity fetching with enhanced sub-mood support
+// Custom hook specifically for mood-based activity fetching via activity_emotions junction table
 export const useActivitiesByMood = (mood: string, childAge?: number) => {
   const [data, setData] = useState<Activity[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -234,47 +234,80 @@ export const useActivitiesByMood = (mood: string, childAge?: number) => {
   const { toast } = useToast();
 
   const fetchMoodActivities = async () => {
+    if (!mood) {
+      setData([]);
+      setIsLoading(false);
+      return;
+    }
+
     setIsLoading(true);
     setError(null);
     try {
-      console.log(`Fetching comprehensive activities for mood: ${mood}, age: ${childAge}`);
+      console.log(`Fetching activities for emotion: ${mood}, age: ${childAge}`);
       
-      let query = supabase
-        .from('activities')
-        .select('*')
-        .eq('mood', mood.toLowerCase())
-        .order('created_at', { ascending: false }); // Get newer activities first
+      // Step 1: Get the emotion ID for this mood name
+      const { data: emotionData, error: emotionError } = await (supabase as any)
+        .from('emotions')
+        .select('id')
+        .eq('name', mood.toLowerCase())
+        .single();
 
-      // Add age filtering if provided
-      if (childAge) {
-        query = query
-          .lte('age_min', childAge)
-          .gte('age_max', childAge);
+      if (emotionError || !emotionData) {
+        console.warn(`No emotion found with name: ${mood}`);
+        setData([]);
+        setIsLoading(false);
+        return;
       }
 
-      const { data: activities, error } = await query;
+      const emotionId = emotionData.id;
+      console.log(`Found emotion ID: ${emotionId} for mood: ${mood}`);
 
-      if (error) {
-        console.error('Error fetching mood activities:', error);
-        throw error;
+      // Step 2: Get activity IDs linked to this emotion
+      const { data: activityEmotions, error: junctionError } = await (supabase as any)
+        .from('activity_emotions')
+        .select('activity_id')
+        .eq('emotion_id', emotionId);
+
+      if (junctionError) {
+        console.error('Error fetching activity_emotions:', junctionError);
+        throw junctionError;
+      }
+
+      if (!activityEmotions || activityEmotions.length === 0) {
+        console.warn(`No activities linked to emotion: ${mood}`);
+        setData([]);
+        setIsLoading(false);
+        return;
+      }
+
+      const activityIds = activityEmotions.map((ae: { activity_id: string }) => ae.activity_id);
+      console.log(`Found ${activityIds.length} activity IDs for mood ${mood}`);
+
+      // Step 3: Fetch the actual activities
+      const { data: activities, error: activitiesError } = await (supabase as any)
+        .from('activities')
+        .select('*')
+        .in('id', activityIds)
+        .eq('status', 'active')
+        .order('created_at', { ascending: false });
+
+      if (activitiesError) {
+        console.error('Error fetching activities:', activitiesError);
+        throw activitiesError;
       }
 
       console.log(`Found ${activities?.length || 0} activities for mood ${mood}`);
       
       if (activities && activities.length > 0) {
-        const transformedActivities = activities.map((activity) => transformDatabaseActivity(activity as DatabaseActivity));
-        console.log('Enhanced activities loaded with sub-mood intelligence:', {
+        const transformedActivities = activities.map((activity: any) => transformDatabaseActivity(activity as DatabaseActivity));
+        console.log('Activities loaded via emotion junction:', {
           count: transformedActivities.length,
           mood: mood,
-          activities: transformedActivities.map(a => ({
-            title: a.title,
-            tags: a.tags,
-            subMoodTags: a.tags.filter(t => !['happy', 'sad', 'anxious', 'frustrated', 'bored', 'excited'].includes(t))
-          }))
+          titles: transformedActivities.map((a: Activity) => a.title)
         });
         setData(transformedActivities);
       } else {
-        console.warn(`No activities found for mood: ${mood}`);
+        console.warn(`No active activities found for mood: ${mood}`);
         setData([]);
       }
     } catch (error: any) {
@@ -294,8 +327,11 @@ export const useActivitiesByMood = (mood: string, childAge?: number) => {
   useEffect(() => {
     if (mood) {
       fetchMoodActivities();
+    } else {
+      setData([]);
+      setIsLoading(false);
     }
-  }, [mood, childAge, toast]);
+  }, [mood, childAge]);
 
   return { 
     data, 
