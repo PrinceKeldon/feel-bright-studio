@@ -4,28 +4,12 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Users, Filter, RotateCcw, Loader2 } from "lucide-react";
-import { useActivitiesByMood } from "@/hooks/useActivities";
+import { useActivitiesByMood, type Activity } from "@/hooks/useActivities";
 import ActivityCard from "./ActivityCard";
-
-interface ActivityPrompt {
-  id: string;
-  title: string;
-  description: string;
-  materials: string[];
-  materialAlternatives: any[];
-  steps: string[];
-  emotionalGoal: string;
-  image: string;
-  ageRange: '5-7' | '8-10' | '5-10';
-  difficulty: 'easy' | 'medium' | 'hard';
-  estimatedTime: string;
-  category: 'indoor' | 'outdoor' | 'creative' | 'physical' | 'mindful';
-  tags: string[];
-}
 
 interface ActivitySelectorProps {
   mood: string;
-  onActivitySelect: (activity: ActivityPrompt) => void;
+  onActivitySelect: (activity: Activity) => void;
   selectedAge?: '5-7' | '8-10' | '5-10';
 }
 
@@ -61,21 +45,8 @@ const ActivitySelector = ({ mood, onActivitySelect, selectedAge }: ActivitySelec
   };
 
   // Convert Activity to ActivityPrompt format
-  const convertToActivityPrompt = (activity: any): ActivityPrompt => ({
-    id: activity.id,
-    title: activity.title,
-    description: activity.description,
-    materials: activity.materials,
-    materialAlternatives: activity.materialAlternatives,
-    steps: activity.steps,
-    emotionalGoal: activity.emotionalGoal,
-    image: activity.image,
-    ageRange: activity.ageRange,
-    difficulty: activity.difficulty,
-    estimatedTime: activity.estimatedTime,
-    category: activity.category,
-    tags: activity.tags,
-  });
+  const convertToActivityPrompt = (activity: Activity): Activity => activity;
+
 
   if (isLoading) {
     return (
@@ -139,19 +110,19 @@ const ActivitySelector = ({ mood, onActivitySelect, selectedAge }: ActivitySelec
               { id: '8-10', label: 'Ages 8-10' },
               { id: '5-10', label: 'Ages 5-10' }
             ].map((age) => (
-              <Button
-                key={age.id}
-                variant={ageFilter === age.id ? "default" : "outline"}
-                size="sm"
-                onClick={() => setAgeFilter(age.id as any)}
-                className={`font-poppins ${
-                  ageFilter === age.id 
-                    ? 'bg-sky-blue hover:bg-sky-blue/90 text-white' 
-                    : 'hover:bg-sky-blue/10'
-                }`}
-              >
-                {age.label}
-              </Button>
+               <Button
+                 key={age.id}
+                 variant={ageFilter === age.id ? "default" : "outline"}
+                 size="sm"
+                 onClick={() => setAgeFilter(age.id as '5-7' | '8-10' | '5-10' | 'all')}
+                 className={`font-poppins ${
+                   ageFilter === age.id 
+                     ? 'bg-sky-blue hover:bg-sky-blue/90 text-white' 
+                     : 'hover:bg-sky-blue/10'
+                 }`}
+               >
+                 {age.label}
+               </Button>
             ))}
           </div>
         </div>
@@ -168,19 +139,19 @@ const ActivitySelector = ({ mood, onActivitySelect, selectedAge }: ActivitySelec
               { id: 'medium', label: 'Medium' },
               { id: 'hard', label: 'Hard' }
             ].map((difficulty) => (
-              <Button
-                key={difficulty.id}
-                variant={difficultyFilter === difficulty.id ? "default" : "outline"}
-                size="sm"
-                onClick={() => setDifficultyFilter(difficulty.id as any)}
-                className={`font-poppins ${
-                  difficultyFilter === difficulty.id 
-                    ? 'bg-sky-blue hover:bg-sky-blue/90 text-white' 
-                    : 'hover:bg-sky-blue/10'
-                }`}
-              >
-                {difficulty.label}
-              </Button>
+               <Button
+                 key={difficulty.id}
+                 variant={difficultyFilter === difficulty.id ? "default" : "outline"}
+                 size="sm"
+                 onClick={() => setDifficultyFilter(difficulty.id as 'easy' | 'medium' | 'hard' | 'all')}
+                 className={`font-poppins ${
+                   difficultyFilter === difficulty.id 
+                     ? 'bg-sky-blue hover:bg-sky-blue/90 text-white' 
+                     : 'hover:bg-sky-blue/10'
+                 }`}
+               >
+                 {difficulty.label}
+               </Button>
             ))}
           </div>
         </div>
@@ -199,19 +170,19 @@ const ActivitySelector = ({ mood, onActivitySelect, selectedAge }: ActivitySelec
               { id: 'indoor', label: 'Indoor' },
               { id: 'outdoor', label: 'Outdoor' }
             ].map((category) => (
-              <Button
-                key={category.id}
-                variant={categoryFilter === category.id ? "default" : "outline"}
-                size="sm"
-                onClick={() => setCategoryFilter(category.id as any)}
-                className={`font-poppins ${
-                  categoryFilter === category.id 
-                    ? 'bg-sky-blue hover:bg-sky-blue/90 text-white' 
-                    : 'hover:bg-sky-blue/10'
-                }`}
-              >
-                {category.label}
-              </Button>
+               <Button
+                 key={category.id}
+                 variant={categoryFilter === category.id ? "default" : "outline"}
+                 size="sm"
+                 onClick={() => setCategoryFilter(category.id as 'indoor' | 'outdoor' | 'creative' | 'physical' | 'mindful' | 'all')}
+                 className={`font-poppins ${
+                   categoryFilter === category.id 
+                     ? 'bg-sky-blue hover:bg-sky-blue/90 text-white' 
+                     : 'hover:bg-sky-blue/10'
+                 }`}
+               >
+                 {category.label}
+               </Button>
             ))}
           </div>
         </div>

@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/components/ui/use-toast';
 import { getFallbackActivities } from '@/data/fallbackActivities';
+import type { Json } from '@/integrations/supabase/types';
+
 export interface MaterialAlternative {
   original: string;
   alternatives: string[];
@@ -18,16 +20,16 @@ export interface DatabaseActivity {
   age_max: number;
   difficulty_level: number;
   duration_minutes: number;
-  materials: any;
-  steps: any;
-  categories: any;
-  tags: any;
+  materials: Json;
+  steps: Json;
+  categories: Json;
+  tags: Json;
   indoor: boolean;
   outdoor: boolean;
-  material_alternatives?: any;
+  material_alternatives?: Json;
   emotional_goal?: string;
   image?: string;
-  supportive_messages?: any;
+  supportive_messages?: Json;
   created_at: string;
   updated_at: string;
   sub_mood?: string;
@@ -70,12 +72,12 @@ export const transformDatabaseActivity = (dbActivity: DatabaseActivity): Activit
   else if (Array.isArray(dbActivity.categories) && dbActivity.categories.some((cat: string) => cat.toLowerCase().includes('mindful'))) category = 'mindful';
 
   // Safely parse JSON fields with fallbacks
-  const parseJsonField = (field: any): any[] => {
-    if (Array.isArray(field)) return field;
+  const parseJsonField = <T = string>(field: Json): T[] => {
+    if (Array.isArray(field)) return field as T[];
     if (typeof field === 'string') {
       try {
         const parsed = JSON.parse(field);
-        return Array.isArray(parsed) ? parsed : [];
+        return Array.isArray(parsed) ? (parsed as T[]) : [];
       } catch {
         return [];
       }
@@ -110,9 +112,9 @@ export const transformDatabaseActivity = (dbActivity: DatabaseActivity): Activit
       
       if (Array.isArray(parsed)) {
         materialAlternatives = parsed.map((alt: any) => ({
-          original: alt.original || '',
-          alternatives: Array.isArray(alt.alternatives) ? alt.alternatives : [],
-          difficulty: alt.difficulty || difficulty // Use activity difficulty as fallback
+          original: typeof alt === 'object' && alt !== null ? (alt as any).original || '' : '',
+          alternatives: (typeof alt === 'object' && alt !== null && Array.isArray((alt as any).alternatives)) ? (alt as any).alternatives : [],
+          difficulty: (typeof alt === 'object' && alt !== null && (alt as any).difficulty) || difficulty
         }));
       }
     } catch (error) {
@@ -200,12 +202,13 @@ export const useActivities = () => {
         console.warn('No activities found in database');
         setActivities([]);
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Error fetching activities:', error);
-      setError(error.message || "Failed to load activities from the database");
+      const errorMessage = error instanceof Error ? error.message : "Failed to load activities from the database";
+      setError(errorMessage);
       toast({
         title: "Error loading activities",
-        description: error.message || "Failed to load activities from the database",
+        description: errorMessage,
         variant: "destructive",
       });
       setActivities([]);
@@ -248,10 +251,10 @@ export const useActivitiesByMood = (mood: string, childAge?: number) => {
       // Step 1: Get all emotion IDs for this mood category (primary moods are categories)
       let emotionsData: { id: string; name: string; category: string }[] = [];
       
-      const { data: categoryData, error: categoryError } = await (supabase as any)
-        .from('emotions')
-        .select('id, name, category')
-        .eq('category', mood.toLowerCase());
+       const { data: categoryData, error: categoryError } = await supabase
+         .from('emotions')
+         .select('id, name, category')
+         .eq('category', mood.toLowerCase());
 
       if (categoryError) {
         console.error('Error fetching emotions by category:', categoryError);
@@ -261,10 +264,10 @@ export const useActivitiesByMood = (mood: string, childAge?: number) => {
 
       // Fallback: try fetching by name if category search failed or returned nothing
       if (emotionsData.length === 0) {
-        const { data: nameData, error: nameError } = await (supabase as any)
-          .from('emotions')
-          .select('id, name, category')
-          .ilike('name', `%${mood}%`);
+       const { data: nameData, error: nameError } = await supabase
+           .from('emotions')
+           .select('id, name, category')
+           .ilike('name', `%${mood}%`);
         
         if (nameError) {
           console.error('Error fetching emotions by name:', nameError);
@@ -286,10 +289,10 @@ export const useActivitiesByMood = (mood: string, childAge?: number) => {
       console.log(`Found ${emotionIds.length} emotions for mood category: ${mood}`, emotionsData);
 
       // Step 2: Get activity IDs linked to any of these emotions
-      const { data: activityEmotions, error: junctionError } = await (supabase as any)
-        .from('activity_emotions')
-        .select('activity_id')
-        .in('emotion_id', emotionIds);
+       const { data: activityEmotions, error: junctionError } = await supabase
+         .from('activity_emotions')
+         .select('activity_id')
+         .in('emotion_id', emotionIds);
 
       if (junctionError) {
         console.error('Error fetching activity_emotions:', junctionError);
@@ -309,12 +312,12 @@ export const useActivitiesByMood = (mood: string, childAge?: number) => {
       console.log(`Found ${activityIds.length} activity IDs for mood ${mood}`);
 
       // Step 3: Fetch the actual activities
-      const { data: activities, error: activitiesError } = await (supabase as any)
-        .from('activities')
-        .select('*')
-        .in('id', activityIds)
-        .eq('status', 'active')
-        .order('created_at', { ascending: false });
+       const { data: activities, error: activitiesError } = await supabase
+         .from('activities')
+         .select('*')
+         .in('id', activityIds)
+         .eq('status', 'active')
+         .order('created_at', { ascending: false });
 
       if (activitiesError) {
         console.error('Error fetching activities:', activitiesError);
@@ -323,21 +326,21 @@ export const useActivitiesByMood = (mood: string, childAge?: number) => {
 
       console.log(`Found ${activities?.length || 0} activities for mood ${mood}`);
       
-      if (activities && activities.length > 0) {
-        const transformedActivities = activities.map((activity: any) => transformDatabaseActivity(activity as DatabaseActivity));
-        console.log('Activities loaded via emotion junction:', {
-          count: transformedActivities.length,
-          mood: mood,
-          titles: transformedActivities.map((a: Activity) => a.title)
-        });
-        setData(transformedActivities);
-      } else {
+       if (activities && activities.length > 0) {
+         const transformedActivities = activities.map((activity) => transformDatabaseActivity(activity as DatabaseActivity));
+         console.log('Activities loaded via emotion junction:', {
+           count: transformedActivities.length,
+           mood: mood,
+           titles: transformedActivities.map((a: Activity) => a.title)
+         });
+         setData(transformedActivities);
+       } else {
         console.warn(`No active activities found for mood: ${mood}, using fallback activities`);
         const fallbackData = getFallbackActivities(mood);
         console.log(`Loaded ${fallbackData.length} fallback activities for ${mood}`);
         setData(fallbackData);
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Error in useActivitiesByMood:', error);
       // Use fallback activities on any error
       const fallbackData = getFallbackActivities(mood);

@@ -55,9 +55,10 @@ const ActivityBrowser = ({ onActivitySelect, selectedAge }: ActivityBrowserProps
 
   const sortedActivities = [...filteredActivities].sort((a, b) => {
     switch (sortBy) {
-      case 'difficulty':
+      case 'difficulty': {
         const difficultyOrder = { 'easy': 1, 'medium': 2, 'hard': 3 };
         return difficultyOrder[a.difficulty] - difficultyOrder[b.difficulty];
+      }
       case 'time':
         return a.estimatedTime.localeCompare(b.estimatedTime);
       case 'mood':
